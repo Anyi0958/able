@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OPMS - Oil Price Management System (Odoo Based)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        :root {
+            --odoo-primary: #714B67;
+            --odoo-primary-dark: #5A3A52;
+            --odoo-secondary: #017E84;
+            --odoo-bg: #F4F5F7;
+            --odoo-sidebar: #2C3E50;
+            --odoo-text: #212529;
+            --odoo-muted: #6C757D;
+            --odoo-border: #DEE2E6;
+            --success: #28A745;
+            --warning: #FFC107;
+            --danger: #DC3545;
+            --info: #17A2B8;
+        }
+
+        body { background: var(--odoo-bg); color: var(--odoo-text); display: flex; min-height: 100vh; }
+
+        /* Sidebar */
+        .sidebar { width: 260px; background: var(--odoo-sidebar); color: #fff; position: fixed; height: 100vh; overflow-y: auto; }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar-header h2 { font-size: 16px; font-weight: 600; }
+        .sidebar-header p { font-size: 11px; opacity: 0.7; margin-top: 4px; }
+        .sidebar-menu { list-style: none; padding: 10px 0; }
+        .sidebar-menu li { margin-bottom: 2px; }
+        .sidebar-menu a { display: flex; align-items: center; padding: 10px 20px; color: rgba(255,255,255,0.8); text-decoration: none; font-size: 13px; transition: all 0.2s; cursor: pointer; }
+        .sidebar-menu a:hover, .sidebar-menu a.active { background: rgba(255,255,255,0.1); color: #fff; border-left: 3px solid var(--odoo-primary); padding-left: 17px; }
+        .sidebar-menu .icon { width: 20px; margin-right: 12px; text-align: center; font-size: 15px; }
+        .sidebar-section { padding: 15px 20px 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.5; font-weight: 600; }
+
+        /* Main Content */
+        .main-content { margin-left: 260px; flex: 1; display: flex; flex-direction: column; }
+        
+        /* Top Bar */
+        .topbar { background: #fff; padding: 12px 24px; border-bottom: 1px solid var(--odoo-border); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        .topbar-left { display: flex; align-items: center; gap: 16px; }
+        .breadcrumb { font-size: 13px; color: var(--odoo-muted); }
+        .breadcrumb strong { color: var(--odoo-text); }
+        .topbar-right { display: flex; align-items: center; gap: 16px; }
+        .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--odoo-primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; }
+
+        /* Page Content */
+        .page-content { padding: 20px 24px; display: none; }
+        .page-content.active { display: block; }
+
+        /* Cards */
+        .card { background: #fff; border-radius: 6px; border: 1px solid var(--odoo-border); margin-bottom: 20px; }
+        .card-header { padding: 14px 20px; border-bottom: 1px solid var(--odoo-border); display: flex; justify-content: space-between; align-items: center; }
+        .card-header h3 { font-size: 14px; font-weight: 600; }
+        .card-body { padding: 20px; }
+
+        /* Stats Grid */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+        .stat-card { background: #fff; border-radius: 6px; border: 1px solid var(--odoo-border); padding: 18px; }
+        .stat-label { font-size: 12px; color: var(--odoo-muted); margin-bottom: 8px; }
+        .stat-value { font-size: 22px; font-weight: 700; color: var(--odoo-text); }
+        .stat-change { font-size: 11px; margin-top: 6px; }
+        .stat-change.up { color: var(--danger); }
+        .stat-change.down { color: var(--success); }
+
+        /* Charts Row */
+        .charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+
+        /* Buttons */
+        .btn { padding: 7px 16px; border-radius: 4px; border: none; font-size: 13px; cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-primary { background: var(--odoo-primary); color: #fff; }
+        .btn-primary:hover { background: var(--odoo-primary-dark); }
+        .btn-secondary { background: #fff; border: 1px solid var(--odoo-border); color: var(--odoo-text); }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-warning { background: var(--warning); color: #212529; }
+        .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+        /* Table */
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { text-align: left; padding: 10px 12px; background: #F8F9FA; font-weight: 600; border-bottom: 1px solid var(--odoo-border); font-size: 12px; color: var(--odoo-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        td { padding: 12px; border-bottom: 1px solid var(--odoo-border); }
+        tr:hover td { background: #F8F9FA; }
+
+        /* Badges */
+        .badge { padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+        .badge-success { background: #D4EDDA; color: #155724; }
+        .badge-warning { background: #FFF3CD; color: #856404; }
+        .badge-danger { background: #F8D7DA; color: #721C24; }
+        .badge-info { background: #D1ECF1; color: #0C5460; }
+        .badge-secondary { background: #E2E3E5; color: #383D41; }
+
+        /* Form */
+        .form-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-size: 12px; font-weight: 600; margin-bottom: 6px; color: var(--odoo-text); }
+        .form-group input, .form-group select { padding: 7px 10px; border: 1px solid var(--odoo-border); border-radius: 4px; font-size: 13px; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--odoo-primary); }
+
+        /* Alert Box */
+        .alert { padding: 12px 16px; border-radius: 4px; margin-bottom: 16px; font-size: 13px; display: flex; align-items: center; gap: 10px; }
+        .alert-warning { background: #FFF3CD; border: 1px solid #FFEAA7; color: #856404; }
+        .alert-danger { background: #F8D7DA; border: 1px solid #F5C6CB; color: #721C24; }
+        .alert-info { background: #D1ECF1; border: 1px solid #BEE5EB; color: #0C5460; }
+
+        /* Price Breakdown */
+        .price-breakdown { background: #F8F9FA; border-radius: 6px; padding: 20px; margin-top: 20px; }
+        .price-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 13px; border-bottom: 1px dashed var(--odoo-border); }
+        .price-row:last-child { border-bottom: none; }
+        .price-row.total { font-weight: 700; font-size: 16px; padding-top: 12px; margin-top: 8px; border-top: 2px solid var(--odoo-border); border-bottom: none; }
+        .price-label { color: var(--odoo-muted); }
+        .price-value { font-weight: 600; }
+
+        /* Tabs inside card */
+        .tabs { display: flex; border-bottom: 1px solid var(--odoo-border); margin-bottom: 20px; }
+        .tab { padding: 10px 20px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--odoo-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+        .tab.active { color: var(--odoo-primary); border-bottom-color: var(--odoo-primary); }
+
+        /* Formula Editor */
+        .formula-box { background: #1E1E1E; color: #D4D4D4; padding: 16px; border-radius: 6px; font-family: 'Consolas', monospace; font-size: 12px; line-height: 1.8; }
+        .formula-box .keyword { color: #569CD6; }
+        .formula-box .variable { color: #9CDCFE; }
+        .formula-box .comment { color: #6A9955; }
+
+        /* Timeline / History */
+        .history-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--odoo-border); }
+        .history-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--odoo-primary); margin-top: 5px; flex-shrink: 0; }
+        .history-content { flex: 1; }
+        .history-date { font-size: 11px; color: var(--odoo-muted); margin-bottom: 4px; }
+        .history-text { font-size: 13px; }
+
+        /* Kanban style for ports */
+        .port-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .port-card { border: 1px solid var(--odoo-border); border-radius: 6px; padding: 14px; background: #fff; }
+        .port-card h4 { font-size: 13px; margin-bottom: 6px; }
+        .port-card .country { font-size: 11px; color: var(--odoo-muted); margin-bottom: 10px; }
+        .port-card .freight { font-size: 18px; font-weight: 700; color: var(--odoo-primary); }
+        .port-card .freight-label { font-size: 10px; color: var(--odoo-muted); text-transform: uppercase; }
+
+        /* Responsive adjustments */
+        @media (max-width: 1200px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .charts-row { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: repeat(2, 1fr); }
+            .port-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h2>🛢️ OPMS System</h2>
+            <p>Oil Price Management Suite</p>
+            <p style="margin-top:8px;font-size:10px;opacity:0.5;">Powered by Odoo</p>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a class="active" onclick="showPage('dashboard')"><span class="icon">📊</span> Dashboard</a></li>
+            
+            <li class="sidebar-section">Pricing Management</li>
+            <li><a onclick="showPage('oil-price')"><span class="icon">🛢️</span> Oil Prices</a></li>
+            <li><a onclick="showPage('products')"><span class="icon">📦</span> Products & SKUs</a></li>
+            <li><a onclick="showPage('freight')"><span class="icon">🚢</span> Ports & Freight</a></li>
+            
+            <li class="sidebar-section">Sales</li>
+            <li><a onclick="showPage('quotations')"><span class="icon">📄</span> Quotations</a></li>
+            <li><a onclick="showPage('customers')"><span class="icon">👥</span> Customers</a></li>
+            
+            <li class="sidebar-section">Configuration</li>
+            <li><a onclick="showPage('formulas')"><span class="icon">🧮</span> Cost Formulas</a></li>
+            <li><a onclick="showPage('alerts')"><span class="icon">⚠️</span> Alert Rules</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top Bar -->
+        <div class="topbar">
+            <div class="topbar-left">
+                <div class="breadcrumb">
+                    OPMS / <strong id="page-title">Dashboard</strong>
+                </div>
+            </div>
+            <div class="topbar-right">
+                <span style="font-size:12px;color:var(--odoo-muted);">Last update: Jul 24, 2026 09:30</span>
+                <div class="user-avatar">SP</div>
+            </div>
+        </div>
+
+        <!-- ========== DASHBOARD PAGE ========== -->
+        <div id="page-dashboard" class="page-content active">
+            <!-- Stats Cards -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Palm Oil (CP10) - MDEX</div>
+                    <div class="stat-value">$1,150.00</div>
+                    <div class="stat-change up">▲ +$12.50 (1.10%) vs yesterday</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Active Quotations Today</div>
+                    <div class="stat-value">28</div>
+                    <div class="stat-change" style="color:var(--info);">12 pending approval</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Freight Updates Today</div>
+                    <div class="stat-value">15 ports</div>
+                    <div class="stat-change up">▲ 3 price increases</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Price Alerts</div>
+                    <div class="stat-value">2</div>
+                    <div class="stat-change" style="color:var(--warning);">Require attention</div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="charts-row">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Oil Price Trend - Last 30 Days</h3>
+                        <select class="btn btn-secondary btn-sm" style="padding:4px 8px;">
+                            <option>Palm Olein CP10</option>
+                            <option>Palm Stearin</option>
+                            <option>Shortening 3639</option>
+                        </select>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="oilPriceChart" height="100"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Recent Alerts</h3>
+                    </div>
+                    <div class="card-body" style="padding:10px 0;">
+                        <div class="history-item" style="padding:10px 20px;">
+                            <div class="history-dot" style="background:var(--warning);"></div>
+                            <div class="history-content">
+                                <div class="history-date">Today, 08:45</div>
+                                <div class="history-text"><strong>Freight surge detected</strong><br>Lomé Port freight increased by 8.2%</div>
+                            </div>
+                        </div>
+                        <div class="history-item" style="padding:10px 20px;">
+                            <div class="history-dot" style="background:var(--danger);"></div>
+                            <div class="history-content">
+                                <div class="history-date">Yesterday, 16:20</div>
+                                <div class="history-text"><strong>Price deviation alert</strong><br>SKU PET-1L price entry exceeds ±5% threshold</div>
+                            </div>
+                        </div>
+                        <div class="history-item" style="padding:10px 20px;border:none;">
+                            <div class="history-dot" style="background:var(--info);"></div>
+                            <div class="history-content">
+                                <div class="history-date">Jul 22, 10:00</div>
+                                <div class="history-text"><strong>MDEX API synced</strong><br>Daily oil prices auto-updated successfully</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Row -->
+            <div class="charts-row" style="margin-top:20px;">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Quotation Status Overview</h3>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="quotationChart" height="80"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Quick Actions</h3>
+                    </div>
+                    <div class="card-body">
+                        <button class="btn btn-primary" style="width:100%;margin-bottom:10px;" onclick="showPage('quotations')">+ Create New Quotation</button>
+                        <button class="btn btn-secondary" style="width:100%;margin-bottom:10px;" onclick="showPage('oil-price')">Update Oil Prices</button>
+                        <button class="btn btn-secondary" style="width:100%;margin-bottom:10px;" onclick="showPage('freight')">Manage Freight Rates</button>
+                        <button class="btn btn-secondary" style="width:100%;" onclick="showPage('customers')">Customer Management</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== OIL PRICE PAGE ========== -->
+        <div id="page-oil-price" class="page-content">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Daily Oil Prices - MDEX / Reuters</h3>
+                    <div>
+                        <button class="btn btn-secondary btn-sm">📥 Import CSV</button>
+                        <button class="btn btn-primary btn-sm">🔄 Sync from API</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        ℹ️ <strong>Auto-sync enabled:</strong> MDEX Palm Oil prices sync daily at 08:00 AM. By-product formulas auto-calculate based on base oil price.
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Product Code</th>
+                                <th>Product Name</th>
+                                <th>Category</th>
+                                <th>Today's Price (USD/MT)</th>
+                                <th>vs Yesterday</th>
+                                <th>Formula Basis</th>
+                                <th>Last Updated</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>CP10</strong></td>
+                                <td>Palm Olein CP10</td>
+                                <td><span class="badge badge-info">Base Oil</span></td>
+                                <td><strong>$1,150.00</strong></td>
+                                <td style="color:var(--danger);">+1.10%</td>
+                                <td>MDEX Direct</td>
+                                <td>08:00 AM</td>
+                                <td><span class="badge badge-success">Synced</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>CP8</strong></td>
+                                <td>Palm Olein CP8</td>
+                                <td><span class="badge badge-info">Base Oil</span></td>
+                                <td>$1,155.00</td>
+                                <td style="color:var(--danger);">+1.05%</td>
+                                <td>MDEX Direct</td>
+                                <td>08:00 AM</td>
+                                <td><span class="badge badge-success">Synced</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>STEARIN</strong></td>
+                                <td>Palm Stearin</td>
+                                <td><span class="badge badge-secondary">By-product</span></td>
+                                <td>$1,080.00</td>
+                                <td style="color:var(--success);">-0.50%</td>
+                                <td>CP10 - $70</td>
+                                <td>08:01 AM (auto)</td>
+                                <td><span class="badge badge-success">Calculated</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>SHORT-3639</strong></td>
+                                <td>Shortening 36/39</td>
+                                <td><span class="badge badge-secondary">By-product</span></td>
+                                <td>$1,145.00</td>
+                                <td style="color:var(--danger);">+1.06%</td>
+                                <td>CP10 - $5</td>
+                                <td>08:01 AM (auto)</td>
+                                <td><span class="badge badge-success">Calculated</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>SHORT-4244</strong></td>
+                                <td>Shortening 42/44</td>
+                                <td><span class="badge badge-secondary">By-product</span></td>
+                                <td>$1,120.00</td>
+                                <td style="color:var(--danger);">+0.95%</td>
+                                <td>CP10 - $30</td>
+                                <td>08:01 AM (auto)</td>
+                                <td><span class="badge badge-success">Calculated</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>PFAD</strong></td>
+                                <td>Palm Fatty Acid Distillate</td>
+                                <td><span class="badge badge-secondary">By-product</span></td>
+                                <td>$890.00</td>
+                                <td style="color:var(--success);">-0.20%</td>
+                                <td>Manual / Reuters</td>
+                                <td>Yesterday</td>
+                                <td><span class="badge badge-warning">Pending Update</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>RBD-PO</strong></td>
+                                <td>RBD Palm Oil</td>
+                                <td><span class="badge badge-info">Base Oil</span></td>
+                                <td>$1,100.00</td>
+                                <td style="color:var(--danger);">+0.80%</td>
+                                <td>MDEX Direct</td>
+                                <td>08:00 AM</td>
+                                <td><span class="badge badge-success">Synced</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Price History Chart -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>Price History - Palm Olein CP10 (Last 90 Days)</h3>
+                    <div>
+                        <button class="btn btn-secondary btn-sm active">30D</button>
+                        <button class="btn btn-secondary btn-sm">90D</button>
+                        <button class="btn btn-secondary btn-sm">1Y</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <canvas id="priceHistoryChart" height="60"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== PRODUCTS & SKUS PAGE ========== -->
+        <div id="page-products" class="page-content">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Product SKUs & Cost Breakdown</h3>
+                    <div>
+                        <button class="btn btn-secondary btn-sm">📥 Bulk Update Packing Cost</button>
+                        <button class="btn btn-primary btn-sm">+ New SKU</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div style="margin-bottom:16px;display:flex;gap:12px;">
+                        <select class="btn btn-secondary btn-sm" style="padding:4px 12px;">
+                            <option>All Oil Types</option>
+                            <option>Palm Olein</option>
+                            <option>Shortening</option>
+                            <option>Palm Stearin</option>
+                        </select>
+                        <select class="btn btn-secondary btn-sm" style="padding:4px 12px;">
+                            <option>All Packaging</option>
+                            <option>PET Bottle</option>
+                            <option>Jerry Can</option>
+                            <option>Carton</option>
+                            <option>Drum</option>
+                        </select>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>SKU Code</th>
+                                <th>Description</th>
+                                <th>Oil Type</th>
+                                <th>Packaging</th>
+                                <th>Net Weight</th>
+                                <th>Units/Carton</th>
+                                <th>Cartons/FCL</th>
+                                <th>FOB Cost/CTN</th>
+                                <th>FOB Cost/MT</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>CP10-PET-1L</strong></td>
+                                <td>Palm Olein CP10, 1L PET Bottle</td>
+                                <td>CP10</td>
+                                <td>PET Bottle 1L</td>
+                                <td>0.92 kg</td>
+                                <td>12 pcs</td>
+                                <td>1,200 ctns</td>
+                                <td>$13.80</td>
+                                <td>$1,250.00</td>
+                                <td><span class="badge badge-success">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>CP10-JR-20L</strong></td>
+                                <td>Palm Olein CP10, 20L Jerry Can</td>
+                                <td>CP10</td>
+                                <td>Jerry Can 20L</td>
+                                <td>18.4 kg</td>
+                                <td>1 pc</td>
+                                <td>480 units</td>
+                                <td>$25.20</td>
+                                <td>$1,370.00</td>
+                                <td><span class="badge badge-success">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>SHORT-JR-20KG</strong></td>
+                                <td>Shortening 36/39, 20kg Carton</td>
+                                <td>Shortening 3639</td>
+                                <td>Carton 20kg</td>
+                                <td>20.0 kg</td>
+                                <td>1 pc</td>
+                                <td>600 ctns</td>
+                                <td>$24.50</td>
+                                <td>$1,225.00</td>
+                                <td><span class="badge badge-success">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>CP8-PET-500ML</strong></td>
+                                <td>Palm Olein CP8, 500ml PET Bottle</td>
+                                <td>CP8</td>
+                                <td>PET Bottle 500ml</td>
+                                <td>0.46 kg</td>
+                                <td>24 pcs</td>
+                                <td>1,500 ctns</td>
+                                <td>$14.20</td>
+                                <td>$1,286.00</td>
+                                <td><span class="badge badge-success">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>STEARIN-DR-180</strong></td>
+                                <td>Palm Stearin, 180kg Drum</td>
+                                <td>Palm Stearin</td>
+                                <td>Steel Drum 180kg</td>
+                                <td>180 kg</td>
+                                <td>1 pc</td>
+                                <td>80 drums</td>
+                                <td>$208.00</td>
+                                <td>$1,155.00</td>
+                                <td><span class="badge badge-warning">Packing Cost Expiring Soon</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>RBD-JR-5L</strong></td>
+                                <td>RBD Palm Oil, 5L Jerry Can</td>
+                                <td>RBD Palm Oil</td>
+                                <td>Jerry Can 5L</td>
+                                <td>4.6 kg</td>
+                                <td>4 pcs</td>
+                                <td>800 ctns</td>
+                                <td>$28.50</td>
+                                <td>$1,549.00</td>
+                                <td><span class="badge badge-success">Active</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SKU Detail Example -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>SKU Cost Breakdown: CP10-PET-1L (Palm Olein CP10, 1L PET Bottle)</h3>
+                    <span class="badge badge-info">Auto-calculated</span>
+                </div>
+                <div class="card-body">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Base Oil Price (CP10)</label>
+                            <input type="text" value="$1,150.00 / MT" readonly style="background:#F8F9FA;">
+                        </div>
+                        <div class="form-group">
+                            <label>Oil per Carton (12 x 0.92kg)</label>
+                            <input type="text" value="11.04 kg" readonly style="background:#F8F9FA;">
+                        </div>
+                        <div class="form-group">
+                            <label>Oil Cost per Carton</label>
+                            <input type="text" value="$12.70" readonly style="background:#F8F9FA;font-weight:600;">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Packaging Material (PET Bottle + Cap + Label)</label>
+                            <input type="text" value="$0.75 / unit">
+                        </div>
+                        <div class="form-group">
+                            <label>Carton Box</label>
+                            <input type="text" value="$0.80 / carton">
+                        </div>
+                        <div class="form-group">
+                            <label>Filling Cost</label>
+                            <input type="text" value="$0.05 / unit">
+                        </div>
+                    </div>
+                    <div class="price-breakdown">
+                        <div class="price-row"><span class="price-label">Oil Cost (11.04 kg)</span><span class="price-value">$12.70</span></div>
+                        <div class="price-row"><span class="price-label">Packaging Material (12 units)</span><span class="price-value">$9.00</span></div>
+                        <div class="price-row"><span class="price-label">Carton Box</span><span class="price-value">$0.80</span></div>
+                        <div class="price-row"><span class="price-label">Filling Cost (12 units)</span><span class="price-value">$0.60</span></div>
+                        <div class="price-row"><span class="price-label">Other Production Overhead</span><span class="price-value">$0.50</span></div>
+                        <div class="price-row total"><span class="price-label">Total FOB Cost per Carton</span><span class="price-value" style="color:var(--odoo-primary);">$23.60</span></div>
+                        <div class="price-row" style="margin-top:8px;"><span class="price-label">FOB Cost per Metric Ton</span><span class="price-value">$2,137.68</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== PORTS & FREIGHT PAGE ========== -->
+        <div id="page-freight" class="page-content">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Freight Cost Management - 215 Ports Worldwide</h3>
+                    <div>
+                        <button class="btn btn-secondary btn-sm">📊 Compare Suppliers</button>
+                        <button class="btn btn-primary btn-sm">+ Update Freight</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        🚢 <strong>Maersk API integration available.</strong> MSC and CMA CGM rates updated manually or via email import. Price history tracked for trend analysis.
+                    </div>
+                    
+                    <div class="port-grid">
+                        <div class="port-card">
+                            <h4>Port of Lomé</h4>
+                            <div class="country">🇹🇬 Togo, West Africa</div>
+                            <div class="freight-label">Current Rate (20'FCL)</div>
+                            <div class="freight">$3,200</div>
+                            <div style="margin-top:8px;font-size:11px;color:var(--danger);">▲ +8.2% this week</div>
+                            <div style="margin-top:4px;font-size:10px;color:var(--odoo-muted);">Maersk · Updated 2 days ago</div>
+                        </div>
+                        <div class="port-card">
+                            <h4>Port of Lagos (Apapa)</h4>
+                            <div class="country">🇳🇬 Nigeria</div>
+                            <div class="freight-label">Current Rate (20'FCL)</div>
+                            <div class="freight">$3,800</div>
+                            <div style="margin-top:8px;font-size:11px;color:var(--success);">▼ -2.5% this week</div>
+                            <div style="margin-top:4px;font-size:10px;color:var(--odoo-muted);">MSC · Updated today</div>
+                        </div>
+                        <div class="port-card">
+                            <h4>Port of Mombasa</h4>
+                            <div class="country">🇰🇪 Kenya</div>
+                            <div class="freight-label">Current Rate (20'FCL)</div>
+                            <div class="freight">$2,950</div>
+                            <div style="margin-top:8px;font-size:11px;color:var(--odoo-muted);">— No change</div>
+                            <div style="margin-top:4px;font-size:10px;color:var(--odoo-muted);">CMA CGM · Updated 5 days ago</div>
+                        </div>
+                        <div class="port-card">
+                            <h4>Port of Durban</h4>
+                            <div class="country">🇿🇦 South Africa</div>
+                            <div class="freight-label">Current Rate (20'FCL)</div>
+                            <div class="freight">$2,400</div>
+                            <div style="margin-top:8px;font-size:11px;color:var(--success);">▼ -1.5% this week</div>
+                            <div style="margin-top:4px;font-size:10px;color:var(--odoo-muted);">Maersk · Updated 3 days ago</div>
+                        </div>
+                        <div class="port-card">
+                            <h4>Port of Alexandria</h4>
+                            <div class="country">🇪🇬 Egypt</div>
+                            <div class="freight-label">Current Rate (20'FCL)</div>
+                            <div class="freight">$1,850</div>
+                            <div style="margin-top:8px;font-size:11px;color:var(--danger);">▲ +3.0% this week</div>
+                            <div style="margin-top:4px;font-size:10px;color:var(--odoo-muted);">MSC · Updated yesterday</div>
+                        </div>
+                        <div class="port-card">
+                            <h4>Port of Jebel Ali</h4>
+                            <div class="country">🇦🇪 UAE</div>
+                            <div class="freight-label">Current Rate (20'FCL)</div>
+                            <div class="freight">$950</div>
+                            <div style="margin-top:8px;font-size:11px;color:var(--odoo-muted);">— No change</div>
+                            <div style="margin-top:4px;font-size:10px;color:var(--odoo-muted);">Maersk · Updated 1 week ago</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Freight Trend -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>Freight Trend - Lomé Port (Last 6 Months)</h3>
+                    <select class="btn btn-secondary btn-sm" style="padding:4px 8px;">
+                        <option>Lomé, Togo</option>
+                        <option>Lagos, Nigeria</option>
+                        <option>Mombasa, Kenya</option>
+                    </select>
+                </div>
+                <div class="card-body">
+                    <canvas id="freightChart" height="60"></canvas>
+                </div>
+            </div>
+
+            <!-- Supplier Comparison Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>Supplier Price Comparison - Lomé Port</h3>
+                </div>
+                <div class="card-body">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Shipping Line</th>
+                                <th>20' FCL Rate</th>
+                                <th>40' FCL Rate</th>
+                                <th>Transit Time</th>
+                                <th>Valid Until</th>
+                                <th>Surcharges</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr style="background:#F0FFF4;">
+                                <td><strong>Maersk</strong> <span class="badge badge-success">Lowest</span></td>
+                                <td>$3,200</td>
+                                <td>$5,800</td>
+                                <td>32 days</td>
+                                <td>Jul 31, 2026</td>
+                                <td>BAF + CAF included</td>
+                                <td><button class="btn btn-sm btn-primary">Use This</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong>MSC</strong></td>
+                                <td>$3,350</td>
+                                <td>$6,000</td>
+                                <td>28 days</td>
+                                <td>Aug 05, 2026</td>
+                                <td>BAF included</td>
+                                <td><button class="btn btn-sm btn-secondary">Use This</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong>CMA CGM</strong></td>
+                                <td>$3,450</td>
+                                <td>$6,200</td>
+                                <td>30 days</td>
+                                <td>Jul 28, 2026</td>
+                                <td>All included</td>
+                                <td><button class="btn btn-sm btn-secondary">Use This</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== QUOTATIONS PAGE ========== -->
+        <div id="page-quotations" class="page-content">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Create New Quotation</h3>
+                    <div>
+                        <span class="badge badge-info">Auto-calculation enabled</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        ⚠️ <strong>Price validation active:</strong> All prices are checked against ±5% deviation threshold. Alerts will trigger for unusual entries.
+                    </div>
+
+                    <!-- Customer & Basic Info -->
+                    <h4 style="margin-bottom:14px;font-size:14px;color:var(--odoo-primary);">Step 1: Customer & Trade Terms</h4>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Customer *</label>
+                            <select>
+                                <option>Select customer...</option>
+                                <option selected>Global Foods Ltd. (West Africa)</option>
+                                <option>Sunrise Trading Co. (East Africa)</option>
+                                <option>Nile Imports (Egypt)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Trade Terms *</label>
+                            <select id="tradeTerms" onchange="updatePriceCalc()">
+                                <option value="FOB">FOB (Port of Loading)</option>
+                                <option value="CIF" selected>CIF (Cost + Insurance + Freight)</option>
+                                <option value="CFR">CFR (Cost + Freight)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Destination Port *</label>
+                            <select id="destPort" onchange="updatePriceCalc()">
+                                <option>Select port...</option>
+                                <option value="3200" selected>Lomé, Togo (Preferred)</option>
+                                <option value="3800">Lagos, Nigeria</option>
+                                <option value="2950">Mombasa, Kenya</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Margin Rate (%)</label>
+                            <input type="number" id="marginRate" value="3.0" onchange="updatePriceCalc()">
+                        </div>
+                        <div class="form-group">
+                            <label>Validity Period</label>
+                            <select>
+                                <option selected>Same Day (Daily Update)</option>
+                                <option>3 Days</option>
+                                <option>7 Days</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Currency</label>
+                            <select>
+                                <option selected>USD</option>
+                                <option>EUR</option>
+                                <option>MYR</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <hr style="margin:20px 0;border:none;border-top:1px solid var(--odoo-border);">
+
+                    <!-- Product Selection -->
+                    <h4 style="margin-bottom:14px;font-size:14px;color:var(--odoo-primary);">Step 2: Select Products & Packaging</h4>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:30px;"><input type="checkbox" checked></th>
+                                <th>SKU</th>
+                                <th>Product</th>
+                                <th>Packaging</th>
+                                <th>Qty (Cartons)</th>
+                                <th>FOB Unit Cost</th>
+                                <th>Freight Allocation</th>
+                                <th>Unit Sell Price</th>
+                                <th>Line Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><input type="checkbox" checked></td>
+                                <td><strong>CP10-PET-1L</strong></td>
+                                <td>Palm Olein CP10</td>
+                                <td>1L PET Bottle (12/carton)</td>
+                                <td><input type="number" value="500" style="width:70px;padding:4px;border:1px solid var(--odoo-border);border-radius:3px;" onchange="updatePriceCalc()"></td>
+                                <td>$23.60</td>
+                                <td id="freightAlloc1">$2.67</td>
+                                <td id="unitPrice1">$27.04</td>
+                                <td id="lineTotal1"><strong>$13,520.00</strong></td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox" checked></td>
+                                <td><strong>CP10-JR-20L</strong></td>
+                                <td>Palm Olein CP10</td>
+                                <td>20L Jerry Can</td>
+                                <td><input type="number" value="200" style="width:70px;padding:4px;border:1px solid var(--odoo-border);border-radius:3px;" onchange="updatePriceCalc()"></td>
+                                <td>$25.20</td>
+                                <td id="freightAlloc2">$6.67</td>
+                                <td id="unitPrice2">$32.84</td>
+                                <td id="lineTotal2"><strong>$6,568.00</strong></td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td><strong>SHORT-20KG</strong></td>
+                                <td>Shortening 36/39</td>
+                                <td>20kg Carton</td>
+                                <td><input type="number" value="100" style="width:70px;padding:4px;border:1px solid var(--odoo-border);border-radius:3px;"></td>
+                                <td>$24.50</td>
+                                <td>$5.33</td>
+                                <td>$30.77</td>
+                                <td>$3,077.00</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- Price Summary -->
+                    <div class="price-breakdown" style="margin-top:20px;">
+                        <h4 style="margin-bottom:14px;font-size:14px;color:var(--odoo-primary);">Quotation Summary</h4>
+                        <div class="price-row"><span class="price-label">Total FOB Cost (all lines)</span><span class="price-value" id="totalFOB">$16,840.00</span></div>
+                        <div class="price-row"><span class="price-label">Total Freight Cost (Lomé Port)</span><span class="price-value" id="totalFreight">$2,668.00</span></div>
+                        <div class="price-row"><span class="price-label">Insurance (0.5% of CIF value)</span><span class="price-value" id="insurance">$97.54</span></div>
+                        <div class="price-row"><span class="price-label">Gross Margin (3.0%)</span><span class="price-value" id="totalMargin">$588.17</span></div>
+                        <div class="price-row total">
+                            <span class="price-label">Total Quotation Value (CIF)</span>
+                            <span class="price-value" id="grandTotal" style="color:var(--odoo-primary);">$20,193.71</span>
+                        </div>
+                    </div>
+
+                    <!-- Market News -->
+                    <div style="margin-top:20px;">
+                        <h4 style="margin-bottom:10px;font-size:14px;color:var(--odoo-primary);">Step 3: Attach Market Update (Optional)</h4>
+                        <textarea style="width:100%;min-height:80px;padding:10px;border:1px solid var(--odoo-border);border-radius:4px;font-size:13px;font-family:inherit;">Palm oil prices edged higher today (+1.10%) amid tighter supply expectations from Malaysia. Freight rates to West Africa continue upward trend with peak season surcharges expected from August.</textarea>
+                    </div>
+
+                    <!-- Actions -->
+                    <div style="margin-top:20px;display:flex;gap:10px;justify-content:flex-end;">
+                        <button class="btn btn-secondary">Save Draft</button>
+                        <button class="btn btn-secondary">Preview Email</button>
+                        <button class="btn btn-success">✉️ Send to Customer</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Quotations -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>Recent Quotations</h3>
+                </div>
+                <div class="card-body" style="padding:0;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Quotation #</th>
+                                <th>Customer</th>
+                                <th>Port</th>
+                                <th>Terms</th>
+                                <th>Products</th>
+                                <th>Total Amount</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>QUO/2026/0724/001</strong></td>
+                                <td>Global Foods Ltd.</td>
+                                <td>Lomé</td>
+                                <td>CIF</td>
+                                <td>3 SKUs</td>
+                                <td>$45,280.00</td>
+                                <td>Today</td>
+                                <td><span class="badge badge-info">Sent</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>QUO/2026/0723/003</strong></td>
+                                <td>Sunrise Trading Co.</td>
+                                <td>Mombasa</td>
+                                <td>FOB</td>
+                                <td>2 SKUs</td>
+                                <td>$28,500.00</td>
+                                <td>Yesterday</td>
+                                <td><span class="badge badge-success">Approved ✓</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>QUO/2026/0723/002</strong></td>
+                                <td>Nile Imports</td>
+                                <td>Alexandria</td>
+                                <td>CFR</td>
+                                <td>5 SKUs</td>
+                                <td>$62,100.00</td>
+                                <td>Yesterday</td>
+                                <td><span class="badge badge-warning">Pending Review</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>QUO/2026/0722/005</strong></td>
+                                <td>Global Foods Ltd.</td>
+                                <td>Lagos</td>
+                                <td>CIF</td>
+                                <td>4 SKUs</td>
+                                <td>$38,750.00</td>
+                                <td>Jul 22</td>
+                                <td><span class="badge badge-secondary">Expired</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== CUSTOMERS PAGE ========== -->
+        <div id="page-customers" class="page-content">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Customer Management</h3>
+                    <button class="btn btn-primary btn-sm">+ New Customer</button>
+                </div>
+                <div class="card-body">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Customer Name</th>
+                                <th>Country / Region</th>
+                                <th>Default Terms</th>
+                                <th>Preferred Ports</th>
+                                <th>Margin %</th>
+                                <th>Currency</th>
+                                <th>Contact</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Global Foods Ltd.</strong></td>
+                                <td>Togo / West Africa</td>
+                                <td>CIF</td>
+                                <td>Lomé, Lagos, Tema</td>
+                                <td>3.0%</td>
+                                <td>USD</td>
+                                <td>buyer@globalfoods.com</td>
+                                <td><span class="badge badge-success">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Sunrise Trading Co.</strong></td>
+                                <td>Kenya / East Africa</td>
+                                <td>FOB</td>
+                                <td>Mombasa, Dar es Salaam</td>
+                                <td>2.5%</td>
+                                <td>USD</td>
+                                <td>purchasing@sunrise.co.ke</td>
+                                <td><span class="badge badge-success">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Nile Imports SAE</strong></td>
+                                <td>Egypt / North Africa</td>
+                                <td>CFR</td>
+                                <td>Alexandria, Port Said</td>
+                                <td>3.5%</td>
+                                <td>USD</td>
+                                <td>trade@nileimports.eg</td>
+                                <td><span class="badge badge-success">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Gulf Distribution LLC</strong></td>
+                                <td>UAE / Middle East</td>
+                                <td>FOB</td>
+                                <td>Jebel Ali</td>
+                                <td>2.0%</td>
+                                <td>USD / AED</td>
+                                <td>sales@gulfdist.ae</td>
+                                <td><span class="badge badge-success">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Southern Foods (Pty)</strong></td>
+                                <td>South Africa</td>
+                                <td>CIF</td>
+                                <td>Durban, Cape Town</td>
+                                <td>4.0%</td>
+                                <td>USD / ZAR</td>
+                                <td>procurement@southernfoods.co.za</td>
+                                <td><span class="badge badge-warning">On Hold</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Customer Detail Example -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>Customer Profile: Global Foods Ltd.</h3>
+                    <span class="badge badge-success">Active</span>
+                </div>
+                <div class="card-body">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Company Name</label>
+                            <input type="text" value="Global Foods Ltd." readonly style="background:#F8F9FA;">
+                        </div>
+                        <div class="form-group">
+                            <label>Default Trade Terms</label>
+                            <select><option>CIF</option><option>FOB</option><option>CFR</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Default Margin Rate</label>
+                            <input type="number" value="3.0">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Preferred Currency</label>
+                            <select><option>USD</option><option>EUR</option><option>GBP</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Payment Terms</label>
+                            <input type="text" value="30% deposit, 70% against B/L copy">
+                        </div>
+                        <div class="form-group">
+                            <label>Credit Limit</label>
+                            <input type="text" value="$50,000.00">
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top:10px;">
+                        <label>Preferred / Frequent Ports (Shortlist for quick selection)</label>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+                            <span class="badge badge-info">Lomé, Togo ⭐</span>
+                            <span class="badge badge-info">Lagos, Nigeria</span>
+                            <span class="badge badge-info">Tema, Ghana</span>
+                            <span class="badge badge-secondary">+ Add port</span>
+                        </div>
+                        <p style="font-size:11px;color:var(--odoo-muted);margin-top:8px;">When creating quotations for this customer, only these ports appear in the shortlist dropdown. Full list still accessible via "Show all ports".</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== COST FORMULAS PAGE ========== -->
+        <div id="page-formulas" class="page-content">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Cost Calculation Formulas</h3>
+                    <button class="btn btn-primary btn-sm">+ New Formula</button>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        🧮 <strong>Formula engine built on Odoo computed fields.</strong> Update one base price (e.g., CP10 oil price) and all dependent SKU and by-product prices recalculate automatically.
+                    </div>
+
+                    <div class="tabs">
+                        <div class="tab active">By-Product Pricing</div>
+                        <div class="tab">SKU Cost Calculation</div>
+                        <div class="tab">Freight Allocation</div>
+                    </div>
+
+                    <h4 style="margin-bottom:12px;font-size:13px;">By-Product Price Formulas (relative to CP10 base price)</h4>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>By-Product</th>
+                                <th>Formula</th>
+                                <th>Current Result</th>
+                                <th>Valid From</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Shortening 36/39</strong></td>
+                                <td><code>CP10_price - 5.00</code></td>
+                                <td>$1,145.00 / MT</td>
+                                <td>Jul 15, 2026</td>
+                                <td><span class="badge badge-success">Active</span></td>
+                                <td><button class="btn btn-sm btn-secondary">Edit</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Shortening 42/44</strong></td>
+                                <td><code>CP10_price - 30.00</code></td>
+                                <td>$1,120.00 / MT</td>
+                                <td>Jul 15, 2026</td>
+                                <td><span class="badge badge-success">Active</span></td>
+                                <td><button class="btn btn-sm btn-secondary">Edit</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Palm Stearin</strong></td>
+                                <td><code>CP10_price - 70.00</code></td>
+                                <td>$1,080.00 / MT</td>
+                                <td>Jul 20, 2026</td>
+                                <td><span class="badge badge-success">Active</span></td>
+                                <td><button class="btn btn-sm btn-secondary">Edit</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong>PFAD</strong></td>
+                                <td><code>Manual / Reuters import</code></td>
+                                <td>$890.00 / MT</td>
+                                <td>Jul 23, 2026</td>
+                                <td><span class="badge badge-warning">Manual</span></td>
+                                <td><button class="btn btn-sm btn-secondary">Edit</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div style="margin-top:24px;">
+                        <h4 style="margin-bottom:12px;font-size:13px;">SKU FOB Cost Formula (Example: CP10-PET-1L)</h4>
+                        <div class="formula-box">
+<span class="comment"># FOB Cost per Carton Calculation</span>
+<span class="keyword">def</span> <span class="variable">calculate_sku_fob_cost</span>(sku):
+    oil_cost = sku.oil_price_per_kg * sku.net_weight_per_unit * sku.units_per_carton
+    packaging_cost = sku.packaging_material_cost * sku.units_per_carton
+    carton_cost = sku.carton_box_cost
+    filling_cost = sku.filling_cost_per_unit * sku.units_per_carton
+    overhead = sku.production_overhead
+    
+    <span class="keyword">return</span> oil_cost + packaging_cost + carton_cost + filling_cost + overhead
+
+<span class="comment"># Auto-triggers when: oil price changes OR packing cost is updated</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== ALERT RULES PAGE ========== -->
+        <div id="page-alerts" class="page-content">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Price Validation & Alert Rules</h3>
+                    <button class="btn btn-primary btn-sm">+ New Rule</button>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-danger">
+                        🛡️ <strong>Human error prevention system active.</strong> All manual price entries are validated against configurable thresholds before saving or sending quotations.
+                    </div>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rule Name</th>
+                                <th>Applied To</th>
+                                <th>Condition</th>
+                                <th>Threshold</th>
+                                <th>Action</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Oil Price Deviation Check</strong></td>
+                                <td>All oil price entries</td>
+                                <td>New price deviates from previous value by more than threshold</td>
+                                <td>±5%</td>
+                                <td><span class="badge badge-danger">Block + Require Manager Approval</span></td>
+                                <td><span class="badge badge-success">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Freight Surge Alert</strong></td>
+                                <td>All freight rate updates</td>
+                                <td>Freight increase exceeds threshold</td>
+                                <td>+10%</td>
+                                <td><span class="badge badge-warning">Warning Email to Sales Team</span></td>
+                                <td><span class="badge badge-success">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Packing Cost Range Check</strong></td>
+                                <td>SKU packing cost updates</td>
+                                <td>Entry outside defined min/max range</td>
+                                <td>$0.50 - $50.00 per unit</td>
+                                <td><span class="badge badge-danger">Block Entry</span></td>
+                                <td><span class="badge badge-success">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Margin Floor Protection</strong></td>
+                                <td>Quotation margin calculation</td>
+                                <td>Calculated margin falls below minimum</td>
+                                <td>Min 1.5%</td>
+                                <td><span class="badge badge-warning">Warning + Flag for Review</span></td>
+                                <td><span class="badge badge-success">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Quotation Total Sanity Check</strong></td>
+                                <td>Final quotation before sending</td>
+                                <td>Total value deviates from customer's historical average</td>
+                                <td>±30%</td>
+                                <td><span class="badge badge-danger">Block Sending + Require Approval</span></td>
+                                <td><span class="badge badge-success">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Freight Expiry Reminder</strong></td>
+                                <td>Port freight rates</td>
+                                <td>Rate validity expires within X days</td>
+                                <td>7 days</td>
+                                <td><span class="badge badge-info">Dashboard Notification</span></td>
+                                <td><span class="badge badge-success">Active</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div style="margin-top:20px;">
+                        <h4 style="margin-bottom:12px;font-size:13px;">Recent Triggered Alerts</h4>
+                        <div class="history-item">
+                            <div class="history-dot" style="background:var(--danger);"></div>
+                            <div class="history-content">
+                                <div class="history-date">Jul 23, 2026 16:20 — Rule: Oil Price Deviation Check</div>
+                                <div class="history-text"><strong>Blocked entry:</strong> User attempted to set CP10 price to $114.00 (should be ~$1,140). System blocked and alerted manager. <em>Prevented major pricing error!</em></div>
+                            </div>
+                        </div>
+                        <div class="history-item">
+                            <div class="history-dot" style="background:var(--warning);"></div>
+                            <div class="history-content">
+                                <div class="history-date">Jul 24, 2026 08:45 — Rule: Freight Surge Alert</div>
+                                <div class="history-text"><strong>Warning triggered:</strong> Lomé Port freight rate increased by 8.2% ($2,950 → $3,200). Sales team notified for customer communication.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Page Navigation
+        function showPage(pageName) {
+            document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.sidebar-menu a').forEach(a => a.classList.remove('active'));
+            
+            document.getElementById('page-' + pageName).classList.add('active');
+            event.target.classList.add('active');
+            
+            const titles = {
+                'dashboard': 'Dashboard',
+                'oil-price': 'Oil Prices',
+                'products': 'Products & SKUs',
+                'freight': 'Ports & Freight',
+                'quotations': 'Quotations',
+                'customers': 'Customers',
+                'formulas': 'Cost Formulas',
+                'alerts': 'Alert Rules'
+            };
+            document.getElementById('page-title').textContent = titles[pageName] || pageName;
+            
+            // Re-initialize charts when switching to pages with charts
+            setTimeout(() => {
+                if (pageName === 'dashboard') initDashboardCharts();
+                if (pageName === 'oil-price') initOilPriceChart();
+                if (pageName === 'freight') initFreightChart();
+            }, 50);
+        }
+
+        // Price calculation for quotation
+        function updatePriceCalc() {
+            const tradeTerms = document.getElementById('tradeTerms').value;
+            const portFreight = parseFloat(document.getElementById('destPort').value) || 0;
+            const marginRate = parseFloat(document.getElementById('marginRate').value) || 3;
+            
+            // Line 1: CP10-PET-1L, 500 cartons, FOB $23.60
+            const qty1 = 500;
+            const fob1 = 23.60;
+            const freightPerFCL = portFreight;
+            const cartonsPerFCL1 = 1200;
+            const freightAlloc1 = freightPerFCL / cartonsPerFCL1;
+            
+            // Line 2: CP10-JR-20L, 200 cartons, FOB $25.20
+            const qty2 = 200;
+            const fob2 = 25.20;
+            const cartonsPerFCL2 = 480;
+            const freightAlloc2 = freightPerFCL / cartonsPerFCL2;
+            
+            let totalFOB = (qty1 * fob1) + (qty2 * fob2);
+            let totalFreight = 0;
+            
+            if (tradeTerms !== 'FOB') {
+                const fclsNeeded = Math.ceil(qty1 / cartonsPerFCL1) + Math.ceil(qty2 / cartonsPerFCL2);
+                totalFreight = fclsNeeded * freightPerFCL;
+                document.getElementById('freightAlloc1').textContent = '$' + freightAlloc1.toFixed(2);
+                document.getElementById('freightAlloc2').textContent = '$' + freightAlloc2.toFixed(2);
+            } else {
+                document.getElementById('freightAlloc1').textContent = 'N/A';
+                document.getElementById('freightAlloc2').textContent = 'N/A';
+            }
+            
+            const insurance = tradeTerms === 'CIF' ? (totalFOB + totalFreight) * 0.005 : 0;
+            const subtotal = totalFOB + totalFreight + insurance;
+            const margin = subtotal * (marginRate / 100);
+            const grandTotal = subtotal + margin;
+            
+            const unitPrice1 = tradeTerms === 'FOB' 
+                ? fob1 * (1 + marginRate / 100)
+                : (fob1 + freightAlloc1 + (insurance / (qty1 + qty2))) * (1 + marginRate / 100);
+            const unitPrice2 = tradeTerms === 'FOB'
+                ? fob2 * (1 + marginRate / 100)
+                : (fob2 + freightAlloc2 + (insurance / (qty1 + qty2))) * (1 + marginRate / 100);
+            
+            document.getElementById('unitPrice1').textContent = '$' + unitPrice1.toFixed(2);
+            document.getElementById('unitPrice2').textContent = '$' + unitPrice2.toFixed(2);
+            document.getElementById('lineTotal1').textContent = '$' + (qty1 * unitPrice1).toFixed(2);
+            document.getElementById('lineTotal2').textContent = '$' + (qty2 * unitPrice2).toFixed(2);
+            
+            document.getElementById('totalFOB').textContent = '$' + totalFOB.toFixed(2);
+            document.getElementById('totalFreight').textContent = '$' + totalFreight.toFixed(2);
+            document.getElementById('insurance').textContent = '$' + insurance.toFixed(2);
+            document.getElementById('totalMargin').textContent = '$' + margin.toFixed(2);
+            document.getElementById('grandTotal').textContent = '$' + grandTotal.toFixed(2);
+        }
+
+        // Chart initializations
+        let oilChartInstance = null;
+        let quotationChartInstance = null;
+        let priceHistoryInstance = null;
+        let freightChartInstance = null;
+
+        function initDashboardCharts() {
+            // Oil Price Mini Chart
+            const oilCtx = document.getElementById('oilPriceChart');
+            if (oilCtx && !oilChartInstance) {
+                oilChartInstance = new Chart(oilCtx, {
+                    type: 'line',
+                    data: {
+                        labels: Array.from({length: 30}, (_, i) => `Day ${i+1}`),
+                        datasets: [{
+                            label: 'CP10 Price (USD/MT)',
+                            data: [1080, 1085, 1090, 1088, 1095, 1100, 1105, 1102, 1108, 1115, 1112, 1120, 1125, 1122, 1130, 1128, 1135, 1140, 1138, 1145, 1142, 1148, 1152, 1148, 1155, 1150, 1158, 1160, 1155, 1150],
+                            borderColor: '#714B67',
+                            backgroundColor: 'rgba(113, 75, 103, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: false, min: 1050 },
+                            x: { ticks: { maxTicksLimit: 10 } }
+                        }
+                    }
+                });
+            }
+
+            // Quotation Status Chart
+            const qCtx = document.getElementById('quotationChart');
+            if (qCtx && !quotationChartInstance) {
+                quotationChartInstance = new Chart(qCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Sent', 'Approved', 'Pending', 'Expired'],
+                        datasets: [{
+                            data: [28, 45, 12, 8],
+                            backgroundColor: ['#17A2B8', '#28A745', '#FFC107', '#6C757D']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { position: 'right' } }
+                    }
+                });
+            }
+        }
+
+        function initOilPriceChart() {
+            const ctx = document.getElementById('priceHistoryChart');
+            if (ctx && !priceHistoryInstance) {
+                priceHistoryInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Jun 1', 'Jun 5', 'Jun 10', 'Jun 15', 'Jun 20', 'Jun 25', 'Jun 30', 'Jul 5', 'Jul 10', 'Jul 15', 'Jul 20', 'Jul 24'],
+                        datasets: [
+                            {
+                                label: 'CP10 Palm Olein',
+                                data: [1020, 1040, 1055, 1070, 1085, 1095, 1100, 1115, 1125, 1135, 1145, 1150],
+                                borderColor: '#714B67',
+                                backgroundColor: 'rgba(113, 75, 103, 0.1)',
+                                fill: true, tension: 0.3
+                            },
+                            {
+                                label: 'Palm Stearin',
+                                data: [950, 970, 985, 1000, 1015, 1020, 1030, 1045, 1055, 1065, 1075, 1080],
+                                borderColor: '#017E84',
+                                backgroundColor: 'transparent',
+                                tension: 0.3
+                            },
+                            {
+                                label: 'Shortening 3639',
+                                data: [1015, 1035, 1050, 1065, 1080, 1090, 1095, 1110, 1120, 1130, 1140, 1145],
+                                borderColor: '#FFC107',
+                                backgroundColor: 'transparent',
+                                tension: 0.3
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { position: 'top' } },
+                        scales: { y: { beginAtZero: false, min: 900 } }
+                    }
+                });
+            }
+        }
+
+        function initFreightChart() {
+            const ctx = document.getElementById('freightChart');
+            if (ctx && !freightChartInstance) {
+                freightChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'],
+                        datasets: [
+                            {
+                                label: 'Maersk',
+                                data: [2500, 2650, 2700, 2800, 2950, 3200],
+                                borderColor: '#714B67', tension: 0.3
+                            },
+                            {
+                                label: 'MSC',
+                                data: [2600, 2720, 2780, 2900, 3050, 3350],
+                                borderColor: '#017E84', tension: 0.3
+                            },
+                            {
+                                label: 'CMA CGM',
+                                data: [2550, 2700, 2750, 2880, 3000, 3450],
+                                borderColor: '#FFC107', tension: 0.3
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { position: 'top' } },
+                        scales: { y: { beginAtZero: false, min: 2000 } }
+                    }
+                });
+            }
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', () => {
+            initDashboardCharts();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OPMS - Oil Price Management System | Able Perfect</title>
+<style>
+:root {
+  --odoo-purple: #714B67;
+  --odoo-purple-light: #8B6B82;
+  --odoo-purple-dark: #4A2E42;
+  --odoo-accent: #00A09D;
+  --odoo-danger: #DC3545;
+  --odoo-warning: #FF9F43;
+  --odoo-success: #28A745;
+  --bg: #f5f5f5;
+  --card-bg: #ffffff;
+  --text: #333333;
+  --text-light: #666666;
+  --text-muted: #999999;
+  --border: #dee2e6;
+  --shadow: 0 2px 8px rgba(0,0,0,0.08);
+  --radius: 8px;
+  --sidebar-width: 220px;
+  --header-height: 56px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: var(--bg); color: var(--text); display: flex; min-height:100vh; }
+/* Sidebar */
+.sidebar { width: var(--sidebar-width); background: linear-gradient(180deg, var(--odoo-purple-dark) 0%, var(--odoo-purple) 100%); color: #fff; display:flex; flex-direction:column; position:fixed; top:0; left:0; bottom:0; z-index:100; }
+.sidebar-logo { padding: 16px 20px; font-size:18px; font-weight:700; border-bottom: 1px solid rgba(255,255,255,0.15); display:flex; align-items:center; gap:8px; }
+.sidebar-logo .icon { width:28px; height:28px; background: var(--odoo-accent); border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:14px; }
+.sidebar-nav { flex:1; padding:8px 0; overflow-y:auto; }
+.sidebar-nav .section-title { padding:16px 20px 6px; font-size:11px; text-transform:uppercase; letter-spacing:1px; opacity:0.6; }
+.sidebar-nav .nav-item { display:flex; align-items:center; gap:10px; padding:10px 20px; color:rgba(255,255,255,0.85); cursor:pointer; transition:all 0.2s; font-size:14px; border-left:3px solid transparent; }
+.sidebar-nav .nav-item:hover { background: rgba(255,255,255,0.08); }
+.sidebar-nav .nav-item.active { background: rgba(255,255,255,0.15); border-left-color: var(--odoo-accent); color:#fff; font-weight:600; }
+.sidebar-nav .nav-item .badge { margin-left:auto; background:var(--odoo-warning); color:#000; font-size:11px; padding:2px 8px; border-radius:10px; font-weight:600; }
+.sidebar-footer { padding:12px 20px; border-top:1px solid rgba(255,255,255,0.15); font-size:12px; opacity:0.7; }
+/* Main */
+.main { margin-left:var(--sidebar-width); flex:1; display:flex; flex-direction:column; min-height:100vh; }
+.header { height:var(--header-height); background:#fff; border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 24px; gap:16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); position:sticky; top:0; z-index:50; }
+.header .breadcrumb { font-size:13px; color:var(--text-light); }
+.header .breadcrumb span { color:var(--text); font-weight:600; }
+.header-right { margin-left:auto; display:flex; align-items:center; gap:16px; }
+.header-right .user-avatar { width:34px; height:34px; border-radius:50%; background:var(--odoo-purple); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:14px; }
+.content { flex:1; padding:24px; overflow-y:auto; }
+/* Cards */
+.card { background:var(--card-bg); border-radius:var(--radius); box-shadow:var(--shadow); margin-bottom:20px; }
+.card-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.card-header h3 { font-size:16px; font-weight:600; }
+.card-body { padding:20px; }
+/* Stats */
+.stat-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:16px; margin-bottom:20px; }
+.stat-card { background:#fff; border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); display:flex; align-items:center; gap:16px; }
+.stat-icon { width:48px; height:48px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:22px; }
+.stat-icon.blue { background:#E8F4FD; color:#2196F3; }
+.stat-icon.green { background:#E8F5E9; color:#4CAF50; }
+.stat-icon.orange { background:#FFF3E0; color:#FF9800; }
+.stat-icon.purple { background:#F3E5F5; color:#9C27B0; }
+.stat-info .stat-value { font-size:24px; font-weight:700; }
+.stat-info .stat-label { font-size:13px; color:var(--text-light); }
+/* Tables */
+.o-table { width:100%; border-collapse:collapse; }
+.o-table th { background:#f8f9fa; padding:10px 12px; text-align:left; font-size:12px; font-weight:600; color:var(--text-light); text-transform:uppercase; border-bottom:2px solid var(--border); white-space:nowrap; }
+.o-table td { padding:10px 12px; border-bottom:1px solid var(--border); font-size:13px; }
+.o-table tr:hover td { background:#f8f9fa; }
+.o-table .text-right { text-align:right; }
+.o-table .text-center { text-align:center; }
+/* Buttons */
+.btn { padding:8px 16px; border-radius:6px; border:none; cursor:pointer; font-size:13px; font-weight:600; transition:all 0.2s; display:inline-flex; align-items:center; gap:6px; }
+.btn-primary { background:var(--odoo-purple); color:#fff; }
+.btn-primary:hover { background:var(--odoo-purple-dark); }
+.btn-success { background:var(--odoo-accent); color:#fff; }
+.btn-success:hover { opacity:0.9; }
+.btn-outline { background:#fff; border:1px solid var(--border); color:var(--text); }
+.btn-outline:hover { background:#f8f9fa; }
+.btn-sm { padding:4px 10px; font-size:12px; }
+.btn-danger { background:var(--odoo-danger); color:#fff; }
+.btn-warning { background:var(--odoo-warning); color:#000; }
+/* Tags / Badges */
+.tag { display:inline-block; padding:2px 8px; border-radius:4px; font-size:11px; font-weight:600; }
+.tag-success { background:#d4edda; color:#155724; }
+.tag-warning { background:#fff3cd; color:#856404; }
+.tag-danger { background:#f8d7da; color:#721c24; }
+.tag-info { background:#d1ecf1; color:#0c5460; }
+.tag-purple { background:#e8daef; color:#6c3483; }
+/* Forms */
+.form-group { margin-bottom:16px; }
+.form-group label { display:block; font-size:13px; font-weight:600; margin-bottom:4px; color:var(--text); }
+.form-control { width:100%; padding:8px 12px; border:1px solid var(--border); border-radius:6px; font-size:13px; transition:border 0.2s; }
+.form-control:focus { outline:none; border-color:var(--odoo-purple); box-shadow:0 0 0 3px rgba(113,75,103,0.1); }
+select.form-control { appearance:none; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23666' d='M6 8L1 3h10z'/%3E%3C/svg%3E") no-repeat right 10px center; }
+.form-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; }
+/* Alert */
+.alert { padding:12px 16px; border-radius:6px; font-size:13px; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.alert-warning { background:#fff3cd; border:1px solid #ffc107; color:#856404; }
+.alert-danger { background:#f8d7da; border:1px solid #f5c6cb; color:#721c24; }
+.alert-info { background:#d1ecf1; border:1px solid #bee5eb; color:#0c5460; }
+/* Tabs */
+.tabs { display:flex; gap:0; border-bottom:2px solid var(--border); margin-bottom:20px; }
+.tab { padding:10px 20px; cursor:pointer; font-size:14px; font-weight:500; color:var(--text-light); border-bottom:2px solid transparent; margin-bottom:-2px; transition:all 0.2s; }
+.tab:hover { color:var(--text); }
+.tab.active { color:var(--odoo-purple); border-bottom-color:var(--odoo-purple); font-weight:600; }
+/* Page section */
+.page { display:none; }
+.page.active { display:block; }
+/* Quotation builder special */
+.quote-summary { background:linear-gradient(135deg, #f8f9fa, #e9ecef); border-radius:var(--radius); padding:20px; }
+.quote-row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px dashed var(--border); font-size:14px; }
+.quote-row.total { font-size:18px; font-weight:700; border-top:2px solid var(--odoo-purple); margin-top:8px; padding-top:12px; color:var(--odoo-purple); }
+/* Progress indicator */
+.steps { display:flex; gap:0; margin-bottom:24px; }
+.step { flex:1; text-align:center; position:relative; padding:12px 8px; background:#f8f9fa; border-radius:6px; font-size:13px; color:var(--text-muted); }
+.step.active { background:var(--odoo-purple); color:#fff; }
+.step.done { background:#d4edda; color:#155724; }
+.step .step-num { width:24px; height:24px; border-radius:50%; background:#fff; color:var(--text); display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; margin-bottom:4px; }
+.step.active .step-num { background:rgba(255,255,255,0.3); color:#fff; }
+/* Dual column */
+.dual-col { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+@media (max-width:1024px) { .dual-col { grid-template-columns:1fr; } }
+/* Price highlight */
+.price-up { color:#dc3545; }
+.price-down { color:#28a745; }
+/* Modal overlay */
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:200; align-items:center; justify-content:center; }
+.modal-overlay.show { display:flex; }
+.modal { background:#fff; border-radius:12px; width:90%; max-width:800px; max-height:85vh; overflow-y:auto; box-shadow:0 8px 32px rgba(0,0,0,0.2); }
+.modal-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.modal-body { padding:20px; }
+/* Customer portal */
+.portal-header { background:var(--odoo-purple); color:#fff; padding:16px 24px; display:flex; align-items:center; justify-content:space-between; }
+.portal-logo { font-size:20px; font-weight:700; }
+/* Notification */
+.toast { position:fixed; top:20px; right:20px; z-index:300; padding:12px 20px; border-radius:8px; color:#fff; font-weight:600; animation:slideIn 0.3s; }
+.toast-success { background:var(--odoo-success); }
+@keyframes slideIn { from{transform:translateX(100%);opacity:0} to{transform:translateX(0);opacity:1} }
+canvas { max-width:100%; }
+.chart-container { position:relative; height:250px; }
+/* Lang switcher */
+.lang-switch { display:inline-flex; align-items:center; gap:4px; background:#f0f0f0; border-radius:20px; padding:3px; cursor:pointer; font-size:12px; font-weight:600; user-select:none; }
+.lang-switch .lang-opt { padding:4px 10px; border-radius:16px; transition:all 0.2s; color:var(--text-light); }
+.lang-switch .lang-opt.active { background:var(--odoo-purple); color:#fff; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon">🛢️</div>
+    OPMS
+  </div>
+  <nav class="sidebar-nav">
+    <div class="section-title" data-i18n="menu_main">主菜单</div>
+    <div class="nav-item active" data-page="dashboard">📊 <span data-i18n="nav_dashboard">仪表盘</span></div>
+    <div class="nav-item" data-page="quotation">📝 <span data-i18n="nav_quotation">报价管理</span><span class="badge" data-i18n="badge_core">核心</span></div>
+    <div class="section-title" data-i18n="menu_data">基础数据</div>
+    <div class="nav-item" data-page="product">📦 <span data-i18n="nav_product">产品 & SKU</span></div>
+    <div class="nav-item" data-page="oilprice">🛢️ <span data-i18n="nav_oilprice">油品价格</span></div>
+    <div class="nav-item" data-page="freight">🚢 <span data-i18n="nav_freight">海运运费</span></div>
+    <div class="nav-item" data-page="port">⚓ <span data-i18n="nav_port">港口管理</span></div>
+    <div class="nav-item" data-page="customer">👥 <span data-i18n="nav_customer">客户管理</span></div>
+    <div class="section-title" data-i18n="menu_system">系统</div>
+    <div class="nav-item" data-page="security">🔒 <span data-i18n="nav_security">价格预警</span></div>
+    <div class="nav-item" data-page="portal">🌐 <span data-i18n="nav_portal">客户门户预览</span></div>
+  </nav>
+  <div class="sidebar-footer">Able Perfect © 2026<br>OPMS v1.0</div>
+</aside>
+
+<!-- Main Content -->
+<main class="main">
+  <header class="header">
+    <div class="breadcrumb">OPMS / <span id="currentPageName" data-i18n="breadcrumb_dashboard">仪表盘</span></div>
+    <div class="header-right">
+      <div class="lang-switch" id="langSwitch" title="Switch Language / 切换语言">
+        <span class="lang-opt active" data-lang="en">EN</span>
+        <span class="lang-opt" data-lang="zh">中文</span>
+      </div>
+      <span style="font-size:13px;color:var(--text-light)">🇲🇾 MYR · 2026-07-24</span>
+      <div class="user-avatar">AP</div>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ====== DASHBOARD ====== -->
+    <div id="page-dashboard" class="page active">
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-icon blue">📋</div>
+          <div class="stat-info"><div class="stat-value">127</div><div class="stat-label" data-i18n="stat_quotations">本月报价单</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">✅</div>
+          <div class="stat-info"><div class="stat-value">43</div><div class="stat-label" data-i18n="stat_confirmed">客户已确认</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon orange">⚠️</div>
+          <div class="stat-info"><div class="stat-value">3</div><div class="stat-label" data-i18n="stat_alerts">价格异常预警</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon purple">🛢️</div>
+          <div class="stat-info"><div class="stat-value">RM 3,850</div><div class="stat-label" data-i18n="stat_cpo">CPO 今日基准价/吨</div></div>
+        </div>
+      </div>
+
+      <div class="dual-col">
+        <div class="card">
+          <div class="card-header"><h3 data-i18n="dash_oil_trend">📈 近期油品价格走势 (MDEX CPO)</h3></div>
+          <div class="card-body">
+            <div class="chart-container"><canvas id="chartOilPrice"></canvas></div>
+            <div style="display:flex;gap:24px;margin-top:12px;font-size:13px;">
+              <div><span data-i18n="lbl_today">今日</span>: <strong>RM 3,850</strong> <span class="price-up">↑2.3%</span></div>
+              <div><span data-i18n="lbl_7d_avg">7日均</span>: <strong>RM 3,762</strong></div>
+              <div><span data-i18n="lbl_30d_avg">30日均</span>: <strong>RM 3,680</strong></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 data-i18n="dash_freight_alert">🚢 运价变动提醒 (近7天)</h3></div>
+          <div class="card-body">
+            <table class="o-table">
+              <thead><tr><th data-i18n="th_carrier">船公司</th><th data-i18n="th_route">航线</th><th data-i18n="th_change">变动</th><th data-i18n="th_new_rate">新运价</th><th data-i18n="th_updated">更新</th></tr></thead>
+              <tbody>
+                <tr><td>Maersk</td><td data-i18n="route_rtm">巴生港→鹿特丹</td><td><span class="price-up">↑$120</span></td><td class="text-right">$2,450/FCL</td><td><span class="tag tag-info" data-i18n="src_api">API自动</span></td></tr>
+                <tr><td>MSC</td><td data-i18n="route_ham">巴生港→汉堡</td><td><span class="price-up">↑$85</span></td><td class="text-right">$2,180/FCL</td><td><span class="tag tag-warning" data-i18n="src_manual">手动</span></td></tr>
+                <tr><td>CMA CGM</td><td data-i18n="route_lome">巴生港→洛美</td><td><span class="price-down">↓$45</span></td><td class="text-right">$3,120/FCL</td><td><span class="tag tag-info" data-i18n="src_api">API自动</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 data-i18n="dash_recent_q">📋 最近报价单</h3><button class="btn btn-primary btn-sm" onclick="switchPage('quotation')" data-i18n="btn_new_quote">+ 新建报价</button></div>
+        <div class="card-body">
+          <table class="o-table">
+            <thead><tr><th data-i18n="th_quote_no">报价编号</th><th data-i18n="th_customer">客户</th><th data-i18n="th_oil">油品</th><th data-i18n="th_dest_port">目的港</th><th data-i18n="th_terms">条款</th><th data-i18n="th_total_mt">总价/吨</th><th data-i18n="th_status">状态</th><th data-i18n="th_date">日期</th></tr></thead>
+            <tbody>
+              <tr><td>Q-2026-0127</td><td>Global Foods Ltd</td><td>CP10 (IV60)</td><td data-i18n="port_rtm">鹿特丹</td><td>CIF</td><td class="text-right">$1,245.00</td><td><span class="tag tag-success" data-i18n="status_confirmed">已确认</span></td><td>07-24</td></tr>
+              <tr><td>Q-2026-0126</td><td>EuroTrade GmbH</td><td>RBD Palm Oil</td><td data-i18n="port_ham">汉堡</td><td>CIF</td><td class="text-right">$1,180.50</td><td><span class="tag tag-warning" data-i18n="status_pending">待确认</span></td><td>07-23</td></tr>
+              <tr><td>Q-2026-0125</td><td>Africa Imports</td><td>Palm Olein CP8</td><td data-i18n="port_lome">洛美</td><td>FOB</td><td class="text-right">$980.00</td><td><span class="tag tag-success" data-i18n="status_confirmed">已确认</span></td><td>07-22</td></tr>
+              <tr><td>Q-2026-0124</td><td>Asia Trading Co</td><td>Shortening 3639</td><td data-i18n="port_sg">新加坡</td><td>CIF</td><td class="text-right">$1,050.00</td><td><span class="tag tag-danger" data-i18n="status_expired">已过期</span></td><td>07-18</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== QUOTATION BUILDER (核心) ====== -->
+    <div id="page-quotation" class="page">
+      <div class="steps">
+        <div class="step active" id="step1"><div class="step-num">1</div><span data-i18n="step_customer">选择客户</span></div>
+        <div class="step" id="step2"><div class="step-num">2</div><span data-i18n="step_product">选择产品 & SKU</span></div>
+        <div class="step" id="step3"><div class="step-num">3</div><span data-i18n="step_confirm">确认价格 & 条款</span></div>
+        <div class="step" id="step4"><div class="step-num">4</div><span data-i18n="step_preview">预览 & 发送</span></div>
+      </div>
+
+      <div class="dual-col">
+        <!-- Left: Input -->
+        <div>
+          <div class="card">
+            <div class="card-header"><h3 data-i18n="quote_title">📝 新建报价单</h3></div>
+            <div class="card-body">
+              <div class="form-row">
+                <div class="form-group">
+                  <label data-i18n="lbl_customer">客户 *</label>
+                  <select class="form-control" id="qCustomer" onchange="updateQuoteCalc()">
+                    <option value="" data-i18n="opt_select_customer">请选择客户...</option>
+                    <option value="GF" data-currency="USD" data-margin="5" data-ports="NLRTM,DEHAM,BESNG" data-en="Global Foods Ltd (Netherlands/Germany/Belgium)" data-zh="Global Foods Ltd (荷兰/德国/比利时)">Global Foods Ltd (Netherlands/Germany/Belgium)</option>
+                    <option value="ET" data-currency="EUR" data-margin="4" data-ports="DEHAM,PLGDN" data-en="EuroTrade GmbH (Germany/Poland)" data-zh="EuroTrade GmbH (德国/波兰)">EuroTrade GmbH (Germany/Poland)</option>
+                    <option value="AI" data-currency="USD" data-margin="6" data-ports="TGLFW,GHACC,NGAPP" data-en="Africa Imports (Togo/Ghana/Nigeria)" data-zh="Africa Imports (多哥/加纳/尼日利亚)">Africa Imports (Togo/Ghana/Nigeria)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label data-i18n="lbl_incoterm">贸易条款</label>
+                  <select class="form-control" id="qIncoterm" onchange="updateQuoteCalc()">
+                    <option value="CIF" data-en="CIF (Cost+Insurance+Freight)" data-zh="CIF (成本+保险+运费)">CIF (Cost+Insurance+Freight)</option>
+                    <option value="FOB" data-en="FOB (Free on Board)" data-zh="FOB (装运港交货)">FOB (Free on Board)</option>
+                    <option value="CFR" data-en="CFR (Cost+Freight)" data-zh="CFR (成本+运费)">CFR (Cost+Freight)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label data-i18n="lbl_port">目的港 *</label>
+                  <select class="form-control" id="qPort" onchange="updateQuoteCalc()">
+                    <option value="" data-i18n="opt_select_customer_first">先选择客户...</option>
+                  </select>
+                  <small style="color:var(--text-muted)">💡 <span data-i18n="hint_port_shortlist">客户常用港口短清单</span></small>
+                </div>
+                <div class="form-group">
+                  <label data-i18n="lbl_oil_type">油品品类 *</label>
+                  <select class="form-control" id="qOilType" onchange="updateQuoteCalc()">
+                    <option value="" data-i18n="opt_select_oil">请选择油品...</option>
+                    <option value="CP10" data-price="3850" data-unit="MT">CP10 (Palm Olein) - RM 3,850/MT</option>
+                    <option value="CP8" data-price="3820" data-unit="MT">CP8 (Palm Olein) - RM 3,820/MT</option>
+                    <option value="IV60" data-price="3870" data-unit="MT">IV60 (Palm Olein) - RM 3,870/MT</option>
+                    <option value="RBD" data-price="3780" data-unit="MT">RBD Palm Oil - RM 3,780/MT</option>
+                    <option value="CPO" data-price="3850" data-unit="MT">CPO (Crude Palm Oil) - RM 3,850/MT</option>
+                    <option value="SHORT" data-price="3800" data-unit="MT">Shortening 3639 - RM 3,800/MT</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label data-i18n="lbl_sku">包装规格 (SKU) *</label>
+                  <select class="form-control" id="qSku" onchange="updateQuoteCalc()">
+                    <option value="" data-i18n="opt_select_sku">请选择SKU...</option>
+                    <option value="PET1L" data-packing="4.20" data-filling="0.96" data-label="0.24" data-carton="1.20" data-netweight="11.04" data-unitperfcl="1350" data-unitspercarton="12" data-en="PET Bottle 1L×12/ctn (11.04kg/ctn, 1350ctns/FCL)" data-zh="PET 瓶 1L×12/箱 (净重11.04kg/箱, 1350箱/FCL)">PET Bottle 1L×12/ctn (11.04kg/ctn, 1350ctns/FCL)</option>
+                    <option value="PET5L" data-packing="8.50" data-filling="1.20" data-label="0.60" data-carton="2.80" data-netweight="18.40" data-unitperfcl="680" data-unitspercarton="4" data-en="PET Bottle 5L×4/ctn (18.40kg/ctn, 680ctns/FCL)" data-zh="PET 瓶 5L×4/箱 (净重18.40kg/箱, 680箱/FCL)">PET Bottle 5L×4/ctn (18.40kg/ctn, 680ctns/FCL)</option>
+                    <option value="JERRY20L" data-packing="3.50" data-filling="0.50" data-label="0.15" data-carton="2.00" data-netweight="18.50" data-unitperfcl="720" data-unitspercarton="1" data-en="Jerrycan 20L (18.50kg, 720/FCL)" data-zh="Jerrycan 20L (净重18.50kg, 720桶/FCL)">Jerrycan 20L (18.50kg, 720/FCL)</option>
+                    <option value="JERRY25L" data-packing="4.20" data-filling="0.60" data-label="0.18" data-carton="2.30" data-netweight="23.00" data-unitperfcl="580" data-unitspercarton="1" data-en="Jerrycan 25L (23kg, 580/FCL)" data-zh="Jerrycan 25L (净重23kg, 580桶/FCL)">Jerrycan 25L (23kg, 580/FCL)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label data-i18n="lbl_margin">利润率 (%)</label>
+                  <input type="number" class="form-control" id="qMargin" value="5" min="0" max="50" step="0.5" onchange="updateQuoteCalc()">
+                  <small style="color:var(--text-muted)"><span data-i18n="lbl_default_margin">客户默认利润率</span>: <span id="defaultMargin">5%</span></small>
+                </div>
+              </div>
+              <div class="form-group">
+                <label data-i18n="lbl_market_brief">市场简报 (随报价发送)</label>
+                <textarea class="form-control" id="qBrief" rows="3" data-i18n-placeholder="placeholder_market_brief" data-default-en="BMD CPO futures closed at RM 3,850/MT today, up 2.3%. Market sentiment bullish driven by Malaysia B50 biodiesel policy. European freight rates stable." data-default-zh="今日BMD CPO期货收盘RM 3,850/MT，较前日上涨2.3%。市场受马来西亚B50生物柴油政策推动，短期看涨情绪浓厚。海运方面，欧洲航线运价持稳。">BMD CPO futures closed at RM 3,850/MT today, up 2.3%. Market sentiment bullish driven by Malaysia B50 biodiesel policy. European freight rates stable.</textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Calculation Summary -->
+        <div>
+          <div class="card">
+            <div class="card-header"><h3 data-i18n="calc_title">🧮 报价自动计算</h3><span class="tag tag-purple" data-i18n="badge_realtime">实时计算</span></div>
+            <div class="card-body quote-summary" id="quoteCalcArea">
+              <p style="color:var(--text-muted);text-align:center;padding:40px 0;" data-i18n="calc_placeholder">👆 请先在左侧选择客户、油品和SKU</p>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px;">
+            <div class="card-header"><h3 data-i18n="validation_title">🔒 价格校验</h3></div>
+            <div class="card-body" id="priceValidation">
+              <div class="alert alert-info">💡 <span data-i18n="validation_info">系统将自动校验价格波动是否超出阈值（默认±15%），超出时弹窗预警。</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:16px;">
+        <button class="btn btn-outline" onclick="previewQuotationPDF()" data-i18n="btn_preview">📄 预览报价单</button>
+        <button class="btn btn-primary" onclick="sendQuotation()" data-i18n="btn_send">📧 发送报价给客户</button>
+      </div>
+    </div>
+
+    <!-- ====== PRODUCT & SKU ====== -->
+    <div id="page-product" class="page">
+      <div class="card">
+        <div class="card-header"><h3 data-i18n="product_title">📦 产品 & SKU 成本分解</h3><button class="btn btn-primary btn-sm" data-i18n="btn_new_sku">+ 新建SKU</button></div>
+        <div class="card-body">
+          <div class="tabs">
+            <div class="tab active" onclick="switchProductTab(this,'oil')" data-i18n="tab_oil_products">食用油产品</div>
+            <div class="tab" onclick="switchProductTab(this,'byproduct')" data-i18n="tab_byproducts">副产品</div>
+            <div class="tab" onclick="switchProductTab(this,'sku')" data-i18n="tab_sku_detail">SKU成本明细</div>
+          </div>
+          <div id="tab-oil" class="product-tab">
+            <table class="o-table">
+              <thead><tr><th data-i18n="th_product_code">产品编码</th><th data-i18n="th_product_name">产品名称</th><th data-i18n="th_category">品类</th><th data-i18n="th_base_price">基准油价</th><th data-i18n="th_formula">计算公式</th><th data-i18n="th_last_update">最近更新</th></tr></thead>
+              <tbody>
+                <tr><td>CP10</td><td>Palm Olein CP10</td><td data-i18n="cat_edible_oil">食用油</td><td class="text-right">RM 3,850</td><td data-i18n="formula_mdex_premium">MDEX CPO + 溢价</td><td>2026-07-24</td></tr>
+                <tr><td>CP8</td><td>Palm Olein CP8</td><td data-i18n="cat_edible_oil">食用油</td><td class="text-right">RM 3,820</td><td data-i18n="formula_mdex_premium">MDEX CPO + 溢价</td><td>2026-07-24</td></tr>
+                <tr><td>IV60</td><td>Palm Olein IV60</td><td data-i18n="cat_edible_oil">食用油</td><td class="text-right">RM 3,870</td><td data-i18n="formula_mdex_premium">MDEX CPO + 溢价</td><td>2026-07-24</td></tr>
+                <tr><td>RBD</td><td>RBD Palm Oil</td><td data-i18n="cat_refined_oil">精炼油</td><td class="text-right">RM 3,780</td><td>MDEX CPO×0.98</td><td>2026-07-24</td></tr>
+                <tr><td>CPO</td><td>Crude Palm Oil</td><td data-i18n="cat_crude_oil">原油</td><td class="text-right">RM 3,850</td><td>= MDEX CPO</td><td>2026-07-24</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="tab-byproduct" class="product-tab" style="display:none;">
+            <table class="o-table">
+              <thead><tr><th data-i18n="th_product_code">产品编码</th><th data-i18n="th_product_name">产品名称</th><th data-i18n="th_base_price">基准油价</th><th data-i18n="th_discount_formula">折价公式</th><th data-i18n="th_discount_amt">折价幅度</th><th data-i18n="th_final_price">最终价</th><th data-i18n="th_last_update">最近更新</th></tr></thead>
+              <tbody>
+                <tr><td>SHR3639</td><td>Shortening 3639</td><td class="text-right">RM 3,850</td><td data-en="CPO - Discount" data-zh="CPO - 折价">CPO - Discount</td><td>-RM 50</td><td class="text-right">RM 3,800</td><td>2026-07-24</td></tr>
+                <tr><td>SHR4244</td><td>Shortening 42/44</td><td class="text-right">RM 3,850</td><td data-en="CPO - Discount" data-zh="CPO - 折价">CPO - Discount</td><td>-RM 80</td><td class="text-right">RM 3,770</td><td>2026-07-24</td></tr>
+                <tr><td>STEARIN</td><td>Palm Stearin</td><td class="text-right">RM 3,850</td><td data-en="CPO - Discount" data-zh="CPO - 折价">CPO - Discount</td><td>-RM 120</td><td class="text-right">RM 3,730</td><td>2026-07-24</td></tr>
+                <tr><td>PFAD</td><td>PFAD</td><td class="text-right">RM 3,850</td><td>CPO × 0.65</td><td>-</td><td class="text-right">RM 2,502</td><td>2026-07-24</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="tab-sku" class="product-tab" style="display:none;">
+            <table class="o-table">
+              <thead><tr><th>SKU</th><th data-i18n="th_type">类型</th><th data-i18n="th_net_weight">净重</th><th data-i18n="th_per_fcl">箱/FCL</th><th data-i18n="th_carton_fee">纸箱费</th><th data-i18n="th_label_fee">标签费</th><th data-i18n="th_filling_fee">灌装费</th><th data-i18n="th_total_packing">包材总成本</th><th data-i18n="th_fob_cost">FOB成本/吨</th></tr></thead>
+              <tbody>
+                <tr><td>PET-1L</td><td data-en="PET Bottle 1L×12" data-zh="PET瓶 1L×12">PET Bottle 1L×12</td><td class="text-right" data-en="11.04 kg/ctn" data-zh="11.04 kg/箱">11.04 kg/ctn</td><td class="text-right">1,350</td><td class="text-right">RM 1.20</td><td class="text-right">RM 0.24</td><td class="text-right">RM 0.96</td><td class="text-right"><strong>RM 6.60</strong></td><td class="text-right"><strong>RM 4,448</strong></td></tr>
+                <tr><td>PET-5L</td><td data-en="PET Bottle 5L×4" data-zh="PET瓶 5L×4">PET Bottle 5L×4</td><td class="text-right" data-en="18.40 kg/ctn" data-zh="18.40 kg/箱">18.40 kg/ctn</td><td class="text-right">680</td><td class="text-right">RM 2.80</td><td class="text-right">RM 0.60</td><td class="text-right">RM 1.20</td><td class="text-right"><strong>RM 13.10</strong></td><td class="text-right"><strong>RM 4,562</strong></td></tr>
+                <tr><td>JER-20L</td><td>Jerrycan 20L</td><td class="text-right" data-en="18.50 kg/drum" data-zh="18.50 kg/桶">18.50 kg/drum</td><td class="text-right">720</td><td class="text-right">RM 2.00</td><td class="text-right">RM 0.15</td><td class="text-right">RM 0.50</td><td class="text-right"><strong>RM 6.15</strong></td><td class="text-right"><strong>RM 4,182</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== OIL PRICE ====== -->
+    <div id="page-oilprice" class="page">
+      <div class="dual-col">
+        <div class="card">
+          <div class="card-header"><h3 data-i18n="oilprice_title">🛢️ MDEX 棕榈油期货价格</h3><span class="tag tag-info" data-i18n="badge_api_sync">API 自动同步</span></div>
+          <div class="card-body">
+            <div class="chart-container"><canvas id="chartMdex"></canvas></div>
+            <table class="o-table" style="margin-top:12px;">
+              <thead><tr><th data-i18n="th_contract_month">Contract Month</th><th data-i18n="th_open">Open</th><th data-i18n="th_high">High</th><th data-i18n="th_low">Low</th><th data-i18n="th_close">Close</th><th data-i18n="th_change2">Change</th><th data-i18n="th_update_time">Updated</th></tr></thead>
+              <tbody>
+                <tr><td>2026-08</td><td class="text-right">3,820</td><td class="text-right">3,870</td><td class="text-right">3,810</td><td class="text-right"><strong>3,850</strong></td><td class="text-right"><span class="price-up">+85</span></td><td data-i18n="time_today_1730">今日 17:30</td></tr>
+                <tr><td>2026-09</td><td class="text-right">3,800</td><td class="text-right">3,845</td><td class="text-right">3,790</td><td class="text-right">3,830</td><td class="text-right"><span class="price-up">+65</span></td><td data-i18n="time_today_1730">今日 17:30</td></tr>
+                <tr><td>2026-10</td><td class="text-right">3,780</td><td class="text-right">3,820</td><td class="text-right">3,760</td><td class="text-right">3,800</td><td class="text-right"><span class="price-up">+42</span></td><td data-i18n="time_today_1730">今日 17:30</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 data-i18n="reuters_title">📰 Reuters 副产品行情</h3><span class="tag tag-warning" data-i18n="badge_manual_update">需手动更新</span></div>
+          <div class="card-body">
+            <table class="o-table">
+              <thead><tr><th data-i18n="th_product">Product</th><th data-i18n="th_ref_price">Reference Price</th><th data-i18n="th_discount_premium">Disc/Prem</th><th data-i18n="th_final">Final</th><th data-i18n="th_action">Update</th></tr></thead>
+              <tbody>
+                <tr><td>Shortening 3639</td><td class="text-right">RM 3,850</td><td class="text-right">-RM 50</td><td class="text-right"><strong>RM 3,800</strong></td><td><button class="btn btn-outline btn-sm" data-i18n="btn_edit">编辑</button></td></tr>
+                <tr><td>Shortening 42/44</td><td class="text-right">RM 3,850</td><td class="text-right">-RM 80</td><td class="text-right"><strong>RM 3,770</strong></td><td><button class="btn btn-outline btn-sm" data-i18n="btn_edit">编辑</button></td></tr>
+                <tr><td>Palm Stearin</td><td class="text-right">RM 3,850</td><td class="text-right">-RM 120</td><td class="text-right"><strong>RM 3,730</strong></td><td><button class="btn btn-outline btn-sm" data-i18n="btn_edit">编辑</button></td></tr>
+              </tbody>
+            </table>
+            <div class="alert alert-info" style="margin-top:12px;">
+              💡 <strong data-i18n="auto_link_title">自动化联动：</strong><span data-i18n="auto_link_desc">修改原油基准价后，所有副产品价格按设定的折价公式自动更新。</span>
+              <br><span data-i18n="auto_link_period">可自定义折价周期（如一周固定折价标准），到期系统提醒复核。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== FREIGHT COST ====== -->
+    <div id="page-freight" class="page">
+      <div class="card">
+        <div class="card-header"><h3 data-i18n="freight_title">🚢 海运运费管理 (200+ 港口)</h3>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-outline btn-sm" onclick="showToast('正在同步 Maersk API...','success')" data-i18n="btn_sync_api">🔄 同步船公司API</button>
+            <button class="btn btn-primary btn-sm" data-i18n="btn_manual_freight">+ 手动录入运价</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="form-row" style="margin-bottom:16px;">
+            <div class="form-group"><label data-i18n="lbl_carrier">船公司</label><select class="form-control"><option data-i18n="opt_all">全部</option><option>Maersk</option><option>MSC</option><option>CMA CGM</option></select></div>
+            <div class="form-group"><label data-i18n="lbl_origin_port">出发港</label><select class="form-control"><option data-i18n="opt_port_klang">巴生港 (Port Klang)</option></select></div>
+            <div class="form-group"><label data-i18n="lbl_dest_region">目的地区域</label><select class="form-control"><option data-i18n="opt_all">全部</option><option data-i18n="region_europe">欧洲</option><option data-i18n="region_africa">非洲</option><option data-i18n="region_me">中东</option><option data-i18n="region_asia">亚洲</option></select></div>
+          </div>
+          <table class="o-table">
+            <thead><tr><th data-i18n="th_dest_port2">目的港</th><th data-i18n="th_country">国家</th><th>Maersk/FCL</th><th>MSC/FCL</th><th>CMA CGM/FCL</th><th data-i18n="th_lowest">最低运价</th><th data-i18n="th_validity">有效期</th><th data-i18n="th_history">历史</th><th data-i18n="th_source">来源</th></tr></thead>
+            <tbody>
+              <tr><td data-en="Rotterdam (NLRTM)" data-zh="鹿特丹 (NLRTM)">Rotterdam (NLRTM)</td><td data-en="Netherlands" data-zh="荷兰">Netherlands</td><td class="text-right">$2,450</td><td class="text-right">$2,380</td><td class="text-right">$2,520</td><td class="text-right"><strong>$2,380</strong></td><td>2026-08-15</td><td><button class="btn btn-outline btn-sm" onclick="showFreightHistory('NLRTM')">📈</button></td><td><span class="tag tag-info">API</span></td></tr>
+              <tr><td data-en="Hamburg (DEHAM)" data-zh="汉堡 (DEHAM)">Hamburg (DEHAM)</td><td data-en="Germany" data-zh="德国">Germany</td><td class="text-right">$2,180</td><td class="text-right">$2,250</td><td class="text-right">$2,300</td><td class="text-right"><strong>$2,180</strong></td><td>2026-08-10</td><td><button class="btn btn-outline btn-sm">📈</button></td><td><span class="tag tag-warning">手动</span></td></tr>
+              <tr><td data-en="Lomé (TGLFW)" data-zh="洛美 (TGLFW)">Lomé (TGLFW)</td><td data-en="Togo" data-zh="多哥">Togo</td><td class="text-right">$3,120</td><td class="text-right">$3,050</td><td class="text-right">$3,200</td><td class="text-right"><strong>$3,050</strong></td><td>2026-07-31</td><td><button class="btn btn-outline btn-sm">📈</button></td><td><span class="tag tag-info">API</span></td></tr>
+              <tr><td data-en="Accra (GHACC)" data-zh="阿克拉 (GHACC)">Accra (GHACC)</td><td data-en="Ghana" data-zh="加纳">Ghana</td><td class="text-right">$2,980</td><td class="text-right">$3,100</td><td class="text-right">$2,950</td><td class="text-right"><strong>$2,950</strong></td><td>2026-08-05</td><td><button class="btn btn-outline btn-sm">📈</button></td><td><span class="tag tag-warning">手动</span></td></tr>
+              <tr><td data-en="Singapore (SGSIN)" data-zh="新加坡 (SGSIN)">Singapore (SGSIN)</td><td data-en="Singapore" data-zh="新加坡">Singapore</td><td class="text-right">$450</td><td class="text-right">$480</td><td class="text-right">$420</td><td class="text-right"><strong>$420</strong></td><td>2026-08-20</td><td><button class="btn btn-outline btn-sm">📈</button></td><td><span class="tag tag-info">API</span></td></tr>
+            </tbody>
+          </table>
+          <div class="alert alert-warning" style="margin-top:16px;">
+            ⚠️ <strong data-en="Freight Expiry Warning:" data-zh="运价即将到期：">Freight Expiry Warning:</strong> <span data-en="Lomé (CMA CGM) freight expires in 7 days. Please update." data-zh="洛美港 (CMA CGM) 运价将于 7 天内到期，请及时更新。">Lomé (CMA CGM) freight expires in 7 days. Please update.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Freight History Modal -->
+      <div class="modal-overlay" id="freightHistoryModal">
+        <div class="modal">
+          <div class="modal-header"><h3 data-i18n="freight_history_title">📈 运价历史走势 - 鹿特丹港</h3><button class="btn btn-outline btn-sm" onclick="closeModal('freightHistoryModal')">✕</button></div>
+          <div class="modal-body">
+            <div class="chart-container"><canvas id="chartFreightHistory"></canvas></div>
+            <table class="o-table" style="margin-top:12px;">
+              <thead><tr><th data-i18n="freight_month">月份</th><th>Maersk</th><th>MSC</th><th>CMA CGM</th><th data-i18n="freight_lowest">最低价</th></tr></thead>
+              <tbody>
+                <tr><td>2026-01</td><td class="text-right">$2,100</td><td class="text-right">$2,050</td><td class="text-right">$2,180</td><td class="text-right">$2,050</td></tr>
+                <tr><td>2026-02</td><td class="text-right">$2,150</td><td class="text-right">$2,080</td><td class="text-right">$2,200</td><td class="text-right">$2,080</td></tr>
+                <tr><td>2026-03</td><td class="text-right">$2,050</td><td class="text-right">$1,980</td><td class="text-right">$2,100</td><td class="text-right">$1,980</td></tr>
+                <tr><td>2026-04</td><td class="text-right">$2,180</td><td class="text-right">$2,120</td><td class="text-right">$2,250</td><td class="text-right">$2,120</td></tr>
+                <tr><td>2026-05</td><td class="text-right">$2,300</td><td class="text-right">$2,250</td><td class="text-right">$2,380</td><td class="text-right">$2,250</td></tr>
+                <tr><td>2026-06</td><td class="text-right">$2,380</td><td class="text-right">$2,320</td><td class="text-right">$2,450</td><td class="text-right">$2,320</td></tr>
+                <tr style="background:#fff3cd"><td><strong>2026-07</strong></td><td class="text-right"><strong>$2,450</strong></td><td class="text-right"><strong>$2,380</strong></td><td class="text-right"><strong>$2,520</strong></td><td class="text-right"><strong>$2,380</strong></td></tr>
+              </tbody>
+            </table>
+            <p style="font-size:12px;color:var(--text-muted);margin-top:8px;" data-i18n="freight_trend_note">💡 趋势：欧洲航线近6个月运价整体上涨约17%，7-9月为传统旺季。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== PORT MANAGEMENT ====== -->
+    <div id="page-port" class="page">
+      <div class="card">
+        <div class="card-header"><h3 data-i18n="port_title">⚓ 港口管理 (200+ 国家/地区)</h3><button class="btn btn-primary btn-sm" data-i18n="btn_add_port">+ 新增港口</button></div>
+        <div class="card-body">
+          <div class="form-row" style="margin-bottom:16px;">
+            <div class="form-group"><label data-i18n="lbl_search_port">搜索港口</label><input class="form-control" data-i18n-placeholder="placeholder_search_port"></div>
+            <div class="form-group"><label data-i18n="lbl_region">区域</label><select class="form-control"><option data-i18n="opt_all">全部</option><option data-i18n="region_europe">欧洲</option><option data-i18n="region_africa">非洲</option><option data-i18n="region_me">中东</option><option data-i18n="region_asia">亚洲</option><option data-i18n="region_americas">美洲</option></select></div>
+          </div>
+          <table class="o-table">
+            <thead><tr><th data-i18n="th_port_code">港口代码</th><th data-i18n="th_port_name">港口名称</th><th data-i18n="th_country">国家</th><th data-i18n="lbl_region">区域</th><th data-i18n="th_linked_customers">关联客户数</th><th data-i18n="th_last_freight_update">最近运价更新</th></tr></thead>
+            <tbody>
+              <tr><td>NLRTM</td><td data-en="Rotterdam" data-zh="鹿特丹 (Rotterdam)">Rotterdam</td><td data-en="Netherlands 🇳🇱" data-zh="荷兰 🇳🇱">Netherlands 🇳🇱</td><td data-en="Europe" data-zh="欧洲">Europe</td><td>12</td><td>2026-07-24</td></tr>
+              <tr><td>DEHAM</td><td data-en="Hamburg" data-zh="汉堡 (Hamburg)">Hamburg</td><td data-en="Germany 🇩🇪" data-zh="德国 🇩🇪">Germany 🇩🇪</td><td data-en="Europe" data-zh="欧洲">Europe</td><td>8</td><td>2026-07-23</td></tr>
+              <tr><td>TGLFW</td><td data-en="Lomé" data-zh="洛美 (Lomé)">Lomé</td><td data-en="Togo 🇹🇬" data-zh="多哥 🇹🇬">Togo 🇹🇬</td><td data-en="Africa" data-zh="非洲">Africa</td><td>5</td><td>2026-07-22</td></tr>
+              <tr><td>GHACC</td><td data-en="Accra" data-zh="阿克拉 (Accra)">Accra</td><td data-en="Ghana 🇬🇭" data-zh="加纳 🇬🇭">Ghana 🇬🇭</td><td data-en="Africa" data-zh="非洲">Africa</td><td>3</td><td>2026-07-20</td></tr>
+              <tr><td>SGSIN</td><td data-en="Singapore" data-zh="新加坡 (Singapore)">Singapore</td><td data-en="Singapore 🇸🇬" data-zh="新加坡 🇸🇬">Singapore 🇸🇬</td><td data-en="Asia" data-zh="亚洲">Asia</td><td>15</td><td>2026-07-24</td></tr>
+              <tr><td>BESNG</td><td data-en="Singapore" data-zh="新加坡 (Singapore)">Singapore</td><td data-en="Belgium 🇧🇪" data-zh="比利时 🇧🇪">Belgium 🇧🇪</td><td data-en="Europe" data-zh="欧洲">Europe</td><td>6</td><td>2026-07-21</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3 data-i18n="port_customer_link">🔗 客户-港口关联 (短清单功能)</h3></div>
+        <div class="card-body">
+          <div class="alert alert-info">💡 <span data-i18n="port_shortlist_hint">为每个客户预设常用港口，报价时无需从200+港口列表中翻找，直接显示客户专属短清单。客户临时新增港口可手动添加。</span></div>
+          <table class="o-table">
+            <thead><tr><th data-i18n="th_customer">客户</th><th data-i18n="th_preferred_ports">常用港口 (短清单)</th><th data-i18n="th_action">操作</th></tr></thead>
+            <tbody>
+                <tr><td>Global Foods Ltd</td><td data-i18n="port_list_gf">鹿特丹(NLRTM)、汉堡(DEHAM)、新加坡(BESNG)</td><td><button class="btn btn-outline btn-sm" data-i18n="btn_edit">编辑</button></td></tr>
+                <tr><td>EuroTrade GmbH</td><td data-i18n="port_list_et">汉堡(DEHAM)、格但斯克(PLGDN)</td><td><button class="btn btn-outline btn-sm" data-i18n="btn_edit">编辑</button></td></tr>
+                <tr><td>Africa Imports</td><td data-i18n="port_list_ai">洛美(TGLFW)、阿克拉(GHACC)、阿帕帕(NGAPP)</td><td><button class="btn btn-outline btn-sm" data-i18n="btn_edit">编辑</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== CUSTOMER ====== -->
+    <div id="page-customer" class="page">
+      <div class="card">
+        <div class="card-header"><h3 data-i18n="customer_title">👥 客户管理</h3><button class="btn btn-primary btn-sm" data-i18n="btn_add_customer">+ 新建客户</button></div>
+        <div class="card-body">
+          <table class="o-table">
+            <thead><tr><th data-i18n="th_cust_name">客户名称</th><th data-i18n="th_currency">货币</th><th data-i18n="th_payment_terms">付款条款</th><th data-i18n="th_default_terms">默认条款</th><th data-i18n="th_default_margin">默认利润率</th><th data-i18n="th_preferred_ports">常用港口</th><th data-i18n="th_email">邮箱</th></tr></thead>
+            <tbody>
+              <tr><td>Global Foods Ltd</td><td>USD</td><td>Net 30</td><td>CIF</td><td class="text-right">5%</td><td>NLRTM, DEHAM, BESNG</td><td>order@globalfoods.com</td></tr>
+              <tr><td>EuroTrade GmbH</td><td>EUR</td><td>Net 60</td><td>CIF</td><td class="text-right">4%</td><td>DEHAM, PLGDN</td><td>info@eurotrade.de</td></tr>
+              <tr><td>Africa Imports</td><td>USD</td><td>Net 45</td><td>FOB</td><td class="text-right">6%</td><td>TGLFW, GHACC, NGAPP</td><td>purchase@africaimports.com</td></tr>
+              <tr><td>Asia Trading Co</td><td>SGD</td><td>Net 30</td><td>CIF</td><td class="text-right">3.5%</td><td>SGSIN</td><td>trade@asiatrading.sg</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== SECURITY / PRICE ALERT ====== -->
+    <div id="page-security" class="page">
+      <div class="card">
+        <div class="card-header"><h3 data-i18n="security_title">🔒 Price Alerts & Validation Rules</h3></div>
+        <div class="card-body">
+          <div class="alert alert-danger">
+            ⚠️ <strong data-en="Core Pain Point:" data-zh="核心痛点：">Core Pain Point:</strong><span data-en="Manual entry errors (e.g. 1140 mistyped as 114) led to incorrect low prices being sent to customers, causing disputes." data-zh="手动录入时曾将 1140 误输为 114，导致以错误低价发给客户，引发纠纷。">Manual entry errors (e.g. 1140 mistyped as 114) led to incorrect low prices being sent to customers, causing disputes.</span>
+            <br><span data-en="The system will prevent such issues through multi-layer validation." data-zh="系统将通过多层校验杜绝此类问题。">The system will prevent such issues through multi-layer validation.</span>
+          </div>
+          <table class="o-table">
+            <thead><tr><th data-i18n="th_rule_name">Rule Name</th><th data-i18n="th_check_type">Check Type</th><th data-i18n="th_threshold">Threshold</th><th data-i18n="th_action2">Action</th><th data-i18n="th_status">Status</th></tr></thead>
+            <tbody>
+              <tr><td data-i18n="rule_price_deviation">Price Deviation Alert</td><td data-i18n="type_price_volatility">Price Volatility</td><td data-en="±15% vs last quote" data-zh="±15% vs 上次报价">±15% vs last quote</td><td data-i18n="action_popup_approval">Popup + Approval</td><td><span class="tag tag-success" data-i18n="status_enabled">Enabled</span></td></tr>
+              <tr><td data-i18n="rule_freight_spike">Freight Spike Alert</td><td data-i18n="type_freight_volatility">Freight Volatility</td><td data-en="±20% vs weekly avg" data-zh="±20% vs 上周均价">±20% vs weekly avg</td><td data-i18n="action_popup_remind">Popup Reminder</td><td><span class="tag tag-success" data-i18n="status_enabled">Enabled</span></td></tr>
+              <tr><td data-i18n="rule_margin_floor">Margin Floor</td><td data-i18n="type_min_margin">Min Margin</td><td data-en="Margin < 2%" data-zh="利润率 < 2%">Margin < 2%</td><td data-i18n="action_approval_required">Popup + Manager Approval</td><td><span class="tag tag-success" data-i18n="status_enabled">Enabled</span></td></tr>
+              <tr><td data-i18n="rule_sku_anomaly">SKU Cost Anomaly</td><td data-i18n="type_packing_cost">Packing Cost</td><td data-en="±30% vs monthly avg" data-zh="±30% vs 月均价">±30% vs monthly avg</td><td data-i18n="action_email_purchase">Email Purchasing Dept</td><td><span class="tag tag-success" data-i18n="status_enabled">Enabled</span></td></tr>
+              <tr><td data-i18n="rule_freight_expiry">Freight Expiry Reminder</td><td data-i18n="type_validity">Validity</td><td data-en="7 days before expiry" data-zh="到期前 7 天">7 days before expiry</td><td data-i18n="action_daily_email">Daily Email Reminder</td><td><span class="tag tag-success" data-i18n="status_enabled">Enabled</span></td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:16px;display:flex;gap:12px;">
+            <button class="btn btn-outline btn-sm" data-i18n="btn_add_rule">+ 新增规则</button>
+            <button class="btn btn-outline btn-sm" data-i18n="btn_alert_report">📊 查看预警报告</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3 data-i18n="alert_history_title">📊 近期预警记录</h3></div>
+        <div class="card-body">
+          <table class="o-table">
+            <thead><tr><th data-i18n="th_time">时间</th><th data-i18n="th_rule">规则</th><th data-i18n="th_detail">详情</th><th data-i18n="th_operator">操作人</th><th data-i18n="th_result">结果</th></tr></thead>
+            <tbody>
+              <tr><td>07-24 09:32</td><td data-i18n="rule_price_deviation">报价偏离</td><td data-i18n="alert_detail_1">Q-126 报价偏离上次18%</td><td data-i18n="operator_zhang">张经理</td><td><span class="tag tag-success" data-i18n="result_approved">已审批</span></td></tr>
+              <tr><td>07-23 14:15</td><td data-i18n="rule_freight_spike">运费突增</td><td data-i18n="alert_detail_2">洛美港 Maersk ↑22%</td><td data-i18n="operator_system">系统</td><td><span class="tag tag-warning" data-i18n="result_pending">待确认</span></td></tr>
+              <tr><td>07-22 10:08</td><td data-i18n="rule_margin_floor">利润率下限</td><td data-i18n="alert_detail_3">Q-124 利润率仅1.8%</td><td data-i18n="operator_li">李销售</td><td><span class="tag tag-danger" data-i18n="result_rejected">已拒绝</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== CUSTOMER PORTAL ====== -->
+    <div id="page-portal" class="page">
+      <div class="portal-header" style="border-radius:var(--radius) var(--radius) 0 0;">
+        <div class="portal-logo">🛢️ Able Perfect · <span data-i18n="portal_title">客户报价门户</span></div>
+        <div style="font-size:13px;"><span data-i18n="portal_welcome">欢迎</span>, Global Foods Ltd | <a href="#" style="color:#fff" data-i18n="portal_logout">退出</a></div>
+      </div>
+      <div class="card" style="border-radius:0 0 var(--radius) var(--radius);">
+        <div class="card-body">
+          <p style="color:var(--text-light);margin-bottom:16px;" data-i18n="portal_desc">以下为您的最新报价。点击 <strong>确认接受</strong> 即可在线批准报价。</p>
+          <table class="o-table">
+            <thead><tr><th data-i18n="th_quote_no">Quote #</th><th data-i18n="th_oil">Oil Type</th><th data-i18n="th_packing">Packaging</th><th data-i18n="th_dest_port">Dest. Port</th><th data-i18n="th_terms">Terms</th><th data-i18n="th_unit_price">Unit Price</th><th data-i18n="th_validity2">Validity</th><th data-i18n="th_status">Status</th><th data-i18n="th_action">Action</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>Q-2026-0127</td><td>CP10 (IV60)</td><td>PET 1L×12</td><td data-en="Rotterdam" data-zh="鹿特丹">Rotterdam</td><td>CIF</td><td class="text-right"><strong>$1,245.00/MT</strong></td><td>2026-08-07</td><td><span class="tag tag-warning" data-i18n="status_pending">Pending</span></td>
+                <td>
+                  <button class="btn btn-success btn-sm" onclick="showToast(t('toast_sent'),'success')" data-i18n="btn_accept">✅ Confirm Accept</button>
+                  <button class="btn btn-outline btn-sm" data-i18n="btn_download_pdf">📥 Download PDF</button>
+                </td>
+              </tr>
+              <tr>
+                <td>Q-2026-0125</td><td>RBD Palm Oil</td><td>Jerrycan 20L</td><td data-en="Rotterdam" data-zh="鹿特丹">Rotterdam</td><td>CIF</td><td class="text-right">$1,180.50/MT</td><td>2026-08-05</td><td><span class="tag tag-success" data-i18n="status_confirmed">Confirmed</span></td>
+                <td><button class="btn btn-outline btn-sm" data-i18n="btn_download_pdf">📥 Download PDF</button></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="alert alert-info" style="margin-top:16px;">
+            📧 <span data-i18n="portal_footer_note">客户仅看到最终CIF/FOB总价，不显示各项成本明细（油价、运费、包装成本、利润率等内部数据均不可见）。</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- Toast container -->
+<div id="toastContainer"></div>
+
+<!-- Quotation Preview Modal -->
+<div class="modal-overlay" id="quotePreviewModal">
+  <div class="modal">
+    <div class="modal-header"><h3 data-i18n="quote_preview_title">📄 Quotation Preview (Customer View)</h3><button class="btn btn-outline btn-sm" onclick="closeModal('quotePreviewModal')">✕</button></div>
+    <div class="modal-body" id="quotePreviewContent">
+      <!-- Dynamically filled by previewQuotationPDF() -->
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== I18N System =====
+// Port display name mapping (used in dynamic generation)
+const PORT_NAMES = {
+  en: {NLRTM:'Rotterdam (NLRTM)', DEHAM:'Hamburg (DEHAM)', BESNG:'Singapore (BESNG)', PLGDN:'Gdansk (PLGDN)', TGLFW:'Lomé (TGLFW)', GHACC:'Accra (GHACC)', NGAPP:'Apapa (NGAPP)'},
+  zh: {NLRTM:'鹿特丹 (NLRTM)', DEHAM:'汉堡 (DEHAM)', BESNG:'新加坡 (BESNG)', PLGDN:'格但斯克 (PLGDN)', TGLFW:'洛美 (TGLFW)', GHACC:'阿克拉 (GHACC)', NGAPP:'阿帕帕 (NGAPP)'}
+};
+function portName(code) { return (PORT_NAMES[currentLang] && PORT_NAMES[currentLang][code]) || code; }
+
+const I18N = {
+  en: {
+    menu_main: "Main Menu", menu_data: "Master Data", menu_system: "System",
+    nav_dashboard: "Dashboard", nav_quotation: "Quotation", nav_product: "Products & SKU",
+    nav_oilprice: "Oil Prices", nav_freight: "Freight Cost", nav_port: "Port Management",
+    nav_customer: "Customers", nav_security: "Price Alerts", nav_portal: "Customer Portal",
+    badge_core: "Core",
+    breadcrumb_dashboard: "Dashboard",
+    stat_quotations: "Quotations This Month", stat_confirmed: "Confirmed by Customers",
+    stat_alerts: "Price Anomaly Alerts", stat_cpo: "CPO Base Price Today /MT",
+    dash_oil_trend: "📈 Oil Price Trend (MDEX CPO)", lbl_today: "Today", lbl_7d_avg: "7-Day Avg", lbl_30d_avg: "30-Day Avg",
+    dash_freight_alert: "🚢 Freight Rate Changes (Last 7 Days)",
+    th_carrier: "Carrier", th_route: "Route", th_change: "Change", th_new_rate: "New Rate", th_updated: "Source",
+    route_rtm: "Port Klang→Rotterdam", route_ham: "Port Klang→Hamburg", route_lome: "Port Klang→Lomé",
+    src_api: "API Auto", src_manual: "Manual",
+    dash_recent_q: "📋 Recent Quotations", btn_new_quote: "+ New Quotation",
+    th_quote_no: "Quote #", th_customer: "Customer", th_oil: "Oil Type", th_dest_port: "Dest. Port",
+    th_terms: "Terms", th_total_mt: "Total/MT", th_status: "Status", th_date: "Date",
+    port_rtm: "Rotterdam", port_ham: "Hamburg", port_lome: "Lomé", port_sg: "Singapore",
+    status_confirmed: "Confirmed", status_pending: "Pending", status_expired: "Expired",
+    step_customer: "Select Customer", step_product: "Select Product & SKU",
+    step_confirm: "Confirm Price & Terms", step_preview: "Preview & Send",
+    quote_title: "📝 New Quotation",
+    lbl_customer: "Customer *", lbl_incoterm: "Incoterm", lbl_port: "Destination Port *",
+    lbl_oil_type: "Oil Type *", lbl_sku: "Packaging (SKU) *", lbl_margin: "Margin (%)",
+    lbl_default_margin: "Default Customer Margin", lbl_market_brief: "Market Brief (sent with quotation)",
+    opt_select_customer: "-- Select Customer --", opt_select_customer_first: "-- Select Customer First --",
+    opt_select_oil: "-- Select Oil Type --", opt_select_sku: "-- Select SKU --",
+    hint_port_shortlist: "Customer preferred port shortlist",
+    calc_title: "🧮 Auto Calculation", badge_realtime: "Real-time",
+    calc_placeholder: "👆 Please select customer, oil type and SKU on the left",
+    validation_title: "🔒 Price Validation",
+    validation_info: "System auto-validates price deviation against threshold (default ±15%). Alert popup if exceeded.",
+    btn_preview: "📄 Preview Quotation", btn_send: "📧 Send to Customer",
+    product_title: "📦 Product & SKU Cost Breakdown", btn_new_sku: "+ New SKU",
+    tab_oil_products: "Edible Oil Products", tab_byproducts: "By-Products", tab_sku_detail: "SKU Cost Detail",
+    th_product_code: "Product Code", th_product_name: "Product Name", th_category: "Category",
+    th_base_price: "Base Oil Price", th_formula: "Formula", th_last_update: "Last Updated",
+    cat_edible_oil: "Edible Oil", cat_refined_oil: "Refined Oil", cat_crude_oil: "Crude Oil",
+    formula_mdex_premium: "MDEX CPO + Premium",
+    th_discount_formula: "Discount Formula", th_discount_amt: "Discount Amt", th_final_price: "Final Price",
+    th_type: "Type", th_net_weight: "Net Weight", th_per_fcl: "Ctns/FCL",
+    th_carton_fee: "Carton Fee", th_label_fee: "Label Fee", th_filling_fee: "Filling Fee",
+    th_total_packing: "Total Packing", th_fob_cost: "FOB Cost/MT",
+    oilprice_title: "🛢️ MDEX Palm Oil Futures", badge_api_sync: "API Auto-Sync",
+    th_contract_month: "Contract Month", th_open: "Open", th_high: "High", th_low: "Low",
+    th_close: "Close", th_change2: "Change", th_update_time: "Updated",
+    time_today_1730: "Today 17:30",
+    reuters_title: "📰 Reuters By-Product Prices", badge_manual_update: "Manual Update Required",
+    th_product: "Product", th_ref_price: "Reference Price", th_discount_premium: "Disc/Prem", th_final: "Final", th_action: "Action",
+    btn_edit: "Edit",
+    auto_link_title: "Auto-Link:", auto_link_desc: "All by-product prices auto-update when the base oil price changes, using configured discount formulas.",
+    auto_link_period: "Discount periods can be customized (e.g. weekly fixed discount standard), with system reminders for review upon expiry.",
+    freight_title: "🚢 Freight Cost Management (200+ Ports)",
+    btn_sync_api: "🔄 Sync Carrier API", btn_manual_freight: "+ Manual Freight Entry",
+    lbl_carrier: "Carrier", lbl_origin_port: "Origin Port", lbl_dest_region: "Dest. Region",
+    opt_all: "All", opt_port_klang: "Port Klang",
+    region_europe: "Europe", region_africa: "Africa", region_me: "Middle East", region_asia: "Asia", region_americas: "Americas",
+    th_dest_port2: "Dest. Port", th_country: "Country", th_lowest: "Lowest Rate",
+    th_validity: "Validity", th_history: "History", th_source: "Source",
+    port_title: "⚓ Port Management (200+ Countries)",
+    btn_add_port: "+ Add Port",
+    lbl_search_port: "Search Port", lbl_region: "Region",
+    th_port_code: "Port Code", th_port_name: "Port Name", th_linked_customers: "Linked Customers",
+    th_last_freight_update: "Last Freight Update",
+    port_customer_link: "🔗 Customer-Port Link (Shortlist)",
+    port_shortlist_hint: "Pre-configure preferred ports for each customer. When creating quotations, only the customer's shortlist is shown instead of all 200+ ports. Manual additions are still supported for new port requests.",
+    th_preferred_ports: "Preferred Ports (Shortlist)",
+    port_list_gf: "Rotterdam(NLRTM), Hamburg(DEHAM), Singapore(BESNG)",
+    port_list_et: "Hamburg(DEHAM), Gdansk(PLGDN)",
+    port_list_ai: "Lomé(TGLFW), Accra(GHACC), Apapa(NGAPP)",
+    customer_title: "👥 Customer Management", btn_add_customer: "+ New Customer",
+    th_cust_name: "Customer Name", th_currency: "Currency", th_payment_terms: "Payment Terms",
+    th_default_terms: "Default Terms", th_default_margin: "Default Margin", th_email: "Email",
+    security_title: "🔒 Price Alerts & Validation Rules",
+    security_pain_point: "Core Pain Point:", security_pain_desc: "Manual entry errors (e.g. 1140 mistyped as 114) led to incorrect low prices being sent to customers, causing disputes.",
+    security_pain_fix: "The system will prevent such issues through multi-layer validation.",
+    th_rule_name: "Rule Name", th_check_type: "Check Type", th_threshold: "Threshold", th_action2: "Action",
+    rule_price_deviation: "Price Deviation Alert", type_price_volatility: "Price Volatility", action_popup_approval: "Popup + Approval",
+    rule_freight_spike: "Freight Spike Alert", type_freight_volatility: "Freight Volatility", action_popup_remind: "Popup Reminder",
+    rule_margin_floor: "Margin Floor", type_min_margin: "Min Margin", action_approval_required: "Popup + Manager Approval",
+    rule_sku_anomaly: "SKU Cost Anomaly", type_packing_cost: "Packing Cost", action_email_purchase: "Email Purchasing Dept",
+    rule_freight_expiry: "Freight Expiry Reminder", type_validity: "Validity", action_daily_email: "Daily Email Reminder",
+    status_enabled: "Enabled",
+    btn_add_rule: "+ Add Rule", btn_alert_report: "📊 View Alert Report",
+    alert_history_title: "📊 Recent Alert Records",
+    th_time: "Time", th_rule: "Rule", th_detail: "Detail", th_operator: "Operator", th_result: "Result",
+    alert_detail_1: "Q-126 price deviated 18% from previous", alert_detail_2: "Lomé Maersk ↑22%", alert_detail_3: "Q-124 margin only 1.8%",
+    operator_zhang: "Manager Zhang", operator_system: "System", operator_li: "Sales Li",
+    result_approved: "Approved", result_pending: "Pending", result_rejected: "Rejected",
+    portal_title: "Customer Quotation Portal", portal_welcome: "Welcome", portal_logout: "Logout",
+    portal_desc: "Below are your latest quotations. Click <strong>Confirm Accept</strong> to approve online.",
+    th_packing: "Packaging", th_unit_price: "Unit Price", th_validity2: "Validity",
+    btn_accept: "✅ Confirm Accept", btn_download_pdf: "📥 Download PDF",
+    portal_footer_note: "Customers only see the final CIF/FOB total price. Internal cost breakdown (oil price, freight, packing cost, margin, etc.) is not visible.",
+    freight_expiry_warn: "⚠️ Freight rate expiring soon: Lomé (CMA CGM) expires in 7 days. Please update.",
+    freight_history_title: "📈 Freight Rate History - Rotterdam",
+    freight_trend_note: "💡 Trend: Europe route freight has risen ~17% over the past 6 months. Jul-Sep is traditional peak season.",
+    freight_month: "Month", freight_lowest: "Lowest",
+    quote_preview_title: "📄 Quotation Preview (Customer View)",
+    quote_label_to: "To:", quote_label_incoterm: "Incoterm:", quote_label_oil: "Oil:",
+    quote_label_packing: "Packing:", quote_label_validity: "Validity:", quote_label_currency: "Currency:",
+    quote_label_unit_price: "Unit Price", quote_label_per_box: "Per Carton approx:", quote_label_per_fcl: "Per FCL approx:",
+    quote_label_market_brief: "📊 Market Brief:",
+    quote_footer_cif: "This is the final CIF price, including oil cost, packing, freight and insurance.",
+    quote_footer_fob: "This is the final FOB price (ex-works), excluding freight and insurance.",
+    btn_print: "🖨️ Print", btn_confirm_send: "📧 Confirm & Send to Customer",
+    toast_sent: "Quotation sent to customer email!", toast_syncing: "Syncing Maersk API...",
+    calc_oil_cost: "🛢️ Oil Cost", calc_packing_cost: "📦 Packing Cost (carton+label+filling)",
+    calc_freight: "🚢 Freight", calc_fob_subtotal: "📊 FOB/CFR Subtotal",
+    calc_margin: "💰 Margin", calc_final: "🏷️ Final", calc_per_mt: "/MT",
+    calc_net_per_ctn: "Net/Carton:", calc_per_fcl_label: "Per FCL:", calc_fcl_total: "FCL Total:",
+    calc_fx_rate: "FX: 1 USD = RM", calc_oil_source: "Oil Price Source: MDEX",
+    calc_fob_excl: "FOB — excl. freight",
+    validation_pass: "✅ Price validation passed. Deviation within normal range",
+    validation_warn: "⚡ Price deviation alert: current quote deviates",
+    validation_fail: "⚠️ Price deviation alert: current quote deviates",
+    validation_exceed: "Exceeds ±15% threshold. Please confirm and submit for manager approval.",
+    validation_within: "Within acceptable range. Please verify data.",
+    // Dynamic chart labels
+    chart_months: ["Jun-25","Jun-28","Jul-01","Jul-04","Jul-07","Jul-10","Jul-13","Jul-16","Jul-19","Jul-22","Today"],
+    chart_freight_months: ["Jan","Feb","Mar","Apr","May","Jun","Jul"],
+    chart_legend_maersk: "Maersk", chart_legend_msc: "MSC", chart_legend_cma: "CMA CGM"
+  },
+  zh: {
+    menu_main: "主菜单", menu_data: "基础数据", menu_system: "系统",
+    nav_dashboard: "仪表盘", nav_quotation: "报价管理", nav_product: "产品 & SKU",
+    nav_oilprice: "油品价格", nav_freight: "海运运费", nav_port: "港口管理",
+    nav_customer: "客户管理", nav_security: "价格预警", nav_portal: "客户门户预览",
+    badge_core: "核心",
+    breadcrumb_dashboard: "仪表盘",
+    stat_quotations: "本月报价单", stat_confirmed: "客户已确认",
+    stat_alerts: "价格异常预警", stat_cpo: "CPO 今日基准价/吨",
+    dash_oil_trend: "📈 近期油品价格走势 (MDEX CPO)", lbl_today: "今日", lbl_7d_avg: "7日均", lbl_30d_avg: "30日均",
+    dash_freight_alert: "🚢 运价变动提醒 (近7天)",
+    th_carrier: "船公司", th_route: "航线", th_change: "变动", th_new_rate: "新运价", th_updated: "更新",
+    route_rtm: "巴生港→鹿特丹", route_ham: "巴生港→汉堡", route_lome: "巴生港→洛美",
+    src_api: "API自动", src_manual: "手动",
+    dash_recent_q: "📋 最近报价单", btn_new_quote: "+ 新建报价",
+    th_quote_no: "报价编号", th_customer: "客户", th_oil: "油品", th_dest_port: "目的港",
+    th_terms: "条款", th_total_mt: "总价/吨", th_status: "状态", th_date: "日期",
+    port_rtm: "鹿特丹", port_ham: "汉堡", port_lome: "洛美", port_sg: "新加坡",
+    status_confirmed: "已确认", status_pending: "待确认", status_expired: "已过期",
+    step_customer: "选择客户", step_product: "选择产品 & SKU",
+    step_confirm: "确认价格 & 条款", step_preview: "预览 & 发送",
+    quote_title: "📝 新建报价单",
+    lbl_customer: "客户 *", lbl_incoterm: "贸易条款", lbl_port: "目的港 *",
+    lbl_oil_type: "油品品类 *", lbl_sku: "包装规格 (SKU) *", lbl_margin: "利润率 (%)",
+    lbl_default_margin: "客户默认利润率", lbl_market_brief: "市场简报 (随报价发送)",
+    opt_select_customer: "请选择客户...", opt_select_customer_first: "先选择客户...",
+    opt_select_oil: "请选择油品...", opt_select_sku: "请选择SKU...",
+    hint_port_shortlist: "客户常用港口短清单",
+    calc_title: "🧮 报价自动计算", badge_realtime: "实时计算",
+    calc_placeholder: "👆 请先在左侧选择客户、油品和SKU",
+    validation_title: "🔒 价格校验",
+    validation_info: "系统将自动校验价格波动是否超出阈值（默认±15%），超出时弹窗预警。",
+    btn_preview: "📄 预览报价单", btn_send: "📧 发送报价给客户",
+    product_title: "📦 产品 & SKU 成本分解", btn_new_sku: "+ 新建SKU",
+    tab_oil_products: "食用油产品", tab_byproducts: "副产品", tab_sku_detail: "SKU成本明细",
+    th_product_code: "产品编码", th_product_name: "产品名称", th_category: "品类",
+    th_base_price: "基准油价", th_formula: "计算公式", th_last_update: "最近更新",
+    cat_edible_oil: "食用油", cat_refined_oil: "精炼油", cat_crude_oil: "原油",
+    formula_mdex_premium: "MDEX CPO + 溢价",
+    th_discount_formula: "折价公式", th_discount_amt: "折价幅度", th_final_price: "最终价",
+    th_type: "类型", th_net_weight: "净重", th_per_fcl: "箱/FCL",
+    th_carton_fee: "纸箱费", th_label_fee: "标签费", th_filling_fee: "灌装费",
+    th_total_packing: "包材总成本", th_fob_cost: "FOB成本/吨",
+    oilprice_title: "🛢️ MDEX 棕榈油期货价格", badge_api_sync: "API 自动同步",
+    th_contract_month: "合约月份", th_open: "开盘", th_high: "最高", th_low: "最低",
+    th_close: "收盘", th_change2: "涨跌", th_update_time: "更新时间",
+    time_today_1730: "今日 17:30",
+    reuters_title: "📰 Reuters 副产品行情", badge_manual_update: "需手动更新",
+    th_product: "产品", th_ref_price: "基准参考价", th_discount_premium: "折价/溢价", th_final: "最终价", th_action: "更新",
+    btn_edit: "编辑",
+    auto_link_title: "自动化联动：", auto_link_desc: "修改原油基准价后，所有副产品价格按设定的折价公式自动更新。",
+    auto_link_period: "可自定义折价周期（如一周固定折价标准），到期系统提醒复核。",
+    freight_title: "🚢 海运运费管理 (200+ 港口)",
+    btn_sync_api: "🔄 同步船公司API", btn_manual_freight: "+ 手动录入运价",
+    lbl_carrier: "船公司", lbl_origin_port: "出发港", lbl_dest_region: "目的地区域",
+    opt_all: "全部", opt_port_klang: "巴生港 (Port Klang)",
+    region_europe: "欧洲", region_africa: "非洲", region_me: "中东", region_asia: "亚洲", region_americas: "美洲",
+    th_dest_port2: "目的港", th_country: "国家", th_lowest: "最低运价",
+    th_validity: "有效期", th_history: "历史", th_source: "来源",
+    port_title: "⚓ 港口管理 (200+ 国家/地区)",
+    btn_add_port: "+ 新增港口",
+    lbl_search_port: "搜索港口", lbl_region: "区域",
+    th_port_code: "港口代码", th_port_name: "港口名称", th_linked_customers: "关联客户数",
+    th_last_freight_update: "最近运价更新",
+    port_customer_link: "🔗 客户-港口关联 (短清单功能)",
+    port_shortlist_hint: "为每个客户预设常用港口，报价时无需从200+港口列表中翻找，直接显示客户专属短清单。客户临时新增港口可手动添加。",
+    th_preferred_ports: "常用港口 (短清单)",
+    port_list_gf: "鹿特丹(NLRTM)、汉堡(DEHAM)、新加坡(BESNG)",
+    port_list_et: "汉堡(DEHAM)、格但斯克(PLGDN)",
+    port_list_ai: "洛美(TGLFW)、阿克拉(GHACC)、阿帕帕(NGAPP)",
+    customer_title: "👥 客户管理", btn_add_customer: "+ 新建客户",
+    th_cust_name: "客户名称", th_currency: "货币", th_payment_terms: "付款条款",
+    th_default_terms: "默认条款", th_default_margin: "默认利润率", th_email: "邮箱",
+    security_title: "🔒 价格预警 & 数据校验规则",
+    security_pain_point: "核心痛点：", security_pain_desc: "手动录入时曾将 1140 误输为 114，导致以错误低价发给客户，引发纠纷。",
+    security_pain_fix: "系统将通过多层校验杜绝此类问题。",
+    th_rule_name: "规则名称", th_check_type: "校验类型", th_threshold: "阈值", th_action2: "动作",
+    rule_price_deviation: "报价偏离预警", type_price_volatility: "价格波动", action_popup_approval: "弹窗确认 + 审批",
+    rule_freight_spike: "运费突增预警", type_freight_volatility: "运价波动", action_popup_remind: "弹窗提醒",
+    rule_margin_floor: "利润率下限", type_min_margin: "最低利润率", action_approval_required: "弹窗 + 需主管审批",
+    rule_sku_anomaly: "SKU成本异常", type_packing_cost: "包材成本", action_email_purchase: "邮件通知采购部",
+    rule_freight_expiry: "运价到期提醒", type_validity: "有效期", action_daily_email: "每日邮件提醒",
+    status_enabled: "已启用",
+    btn_add_rule: "+ 新增规则", btn_alert_report: "📊 查看预警报告",
+    alert_history_title: "📊 近期预警记录",
+    th_time: "时间", th_rule: "规则", th_detail: "详情", th_operator: "操作人", th_result: "结果",
+    alert_detail_1: "Q-126 报价偏离上次18%", alert_detail_2: "洛美港 Maersk ↑22%", alert_detail_3: "Q-124 利润率仅1.8%",
+    operator_zhang: "张经理", operator_system: "系统", operator_li: "李销售",
+    result_approved: "已审批", result_pending: "待确认", result_rejected: "已拒绝",
+    portal_title: "客户报价门户", portal_welcome: "欢迎", portal_logout: "退出",
+    portal_desc: "以下为您的最新报价。点击 <strong>确认接受</strong> 即可在线批准报价。",
+    th_packing: "包装", th_unit_price: "最终单价", th_validity2: "有效期",
+    btn_accept: "✅ 确认接受", btn_download_pdf: "📥 下载PDF",
+    portal_footer_note: "客户仅看到最终CIF/FOB总价，不显示各项成本明细（油价、运费、包装成本、利润率等内部数据均不可见）。",
+    freight_expiry_warn: "⚠️ 运价即将到期：洛美港 (CMA CGM) 运价将于 7 天内到期，请及时更新。",
+    freight_history_title: "📈 运价历史走势 - 鹿特丹港",
+    freight_trend_note: "💡 趋势：欧洲航线近6个月运价整体上涨约17%，7-9月为传统旺季。",
+    freight_month: "月份", freight_lowest: "最低价",
+    quote_preview_title: "📄 报价单预览 (客户视角)",
+    quote_label_to: "致:", quote_label_incoterm: "贸易条款:", quote_label_oil: "油品:",
+    quote_label_packing: "包装:", quote_label_validity: "有效期:", quote_label_currency: "货币:",
+    quote_label_unit_price: "最终单价", quote_label_per_box: "每箱约:", quote_label_per_fcl: "每FCL约:",
+    quote_label_market_brief: "📊 市场简报：",
+    quote_footer_cif: "此报价为最终CIF价，已包含油品成本、包装费、海运费及保险。",
+    quote_footer_fob: "此报价为最终FOB价（出厂价），不含海运费及保险。",
+    btn_print: "🖨️ 打印", btn_confirm_send: "📧 确认发送给客户",
+    toast_sent: "报价单已发送至客户邮箱!", toast_syncing: "正在同步 Maersk API...",
+    calc_oil_cost: "🛢️ 油品成本", calc_packing_cost: "📦 包装成本 (纸箱+标签+灌装)",
+    calc_freight: "🚢 海运运费", calc_fob_subtotal: "📊 FOB/CFR 成本小计",
+    calc_margin: "💰 利润率", calc_final: "🏷️ 最终", calc_per_mt: "/MT",
+    calc_net_per_ctn: "每箱净重:", calc_per_fcl_label: "每FCL:", calc_fcl_total: "每FCL总价:",
+    calc_fx_rate: "汇率: 1 USD = RM", calc_oil_source: "油品参考价来源: MDEX",
+    calc_fob_excl: "FOB — 不含运费",
+    validation_pass: "✅ 价格校验通过。报价波动在正常范围内",
+    validation_warn: "⚡ 价格波动提醒：本次报价较上次偏离",
+    validation_fail: "⚠️ 价格偏离预警：本次报价",
+    validation_exceed: "，超出±15%阈值。请确认后提交主管审批。",
+    validation_within: "，在可接受范围内，请确认数据无误。",
+    chart_months: ["06-25","06-28","07-01","07-04","07-07","07-10","07-13","07-16","07-19","07-22","今日"],
+    chart_freight_months: ["1月","2月","3月","4月","5月","6月","7月"],
+    chart_legend_maersk: "Maersk", chart_legend_msc: "MSC", chart_legend_cma: "CMA CGM"
+  }
+};
+
+let currentLang = localStorage.getItem('opms_lang') || 'en';
+
+function t(key) {
+  return (I18N[currentLang] && I18N[currentLang][key]) || (I18N['en'][key]) || key;
+}
+
+function applyLanguage(lang) {
+  currentLang = lang;
+  localStorage.setItem('opms_lang', lang);
+  
+  // Update document title
+  document.title = lang === 'zh' ? 'OPMS - Oil Price Management System | Able Perfect 食用油报价管理系统' : 'OPMS - Oil Price Management System | Able Perfect';
+  
+  // Update lang switcher UI
+  document.querySelectorAll('#langSwitch .lang-opt').forEach(el => {
+    el.classList.toggle('active', el.dataset.lang === lang);
+  });
+  
+  // Apply to all data-i18n elements
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    if (I18N[lang] && I18N[lang][key]) {
+      el.textContent = I18N[lang][key];
+    }
+  });
+  
+  // Apply to elements with data-en/data-zh (options, table cells, etc.)
+  document.querySelectorAll('[data-en][data-zh]').forEach(el => {
+    el.textContent = el.dataset[lang] || el.dataset['en'];
+  });
+  
+  // Apply to placeholders
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const key = el.dataset.i18nPlaceholder;
+    if (I18N[lang] && I18N[lang][key]) {
+      el.placeholder = I18N[lang][key];
+    }
+  });
+  
+  // Update textarea default values
+  const briefTa = document.getElementById('qBrief');
+  if (briefTa && briefTa.dataset.defaultEn) {
+    briefTa.value = lang === 'zh' ? (briefTa.dataset.defaultZh || briefTa.dataset.defaultEn) : briefTa.dataset.defaultEn;
+  }
+  
+  // Update breadcrumb
+  updateBreadcrumb();
+  
+  // Redraw charts with correct labels
+  const activePage = document.querySelector('.page.active');
+  if (activePage) {
+    if (activePage.id === 'page-dashboard') setTimeout(drawOilPriceChart, 200);
+    if (activePage.id === 'page-oilprice') setTimeout(drawMdexChart, 200);
+  }
+  
+  // Re-render quotation calc if values are set
+  if (document.getElementById('qCustomer').value) {
+    updateQuoteCalc();
+  }
+}
+
+function updateBreadcrumb() {
+  const activeNav = document.querySelector('.nav-item.active');
+  const pageName = activeNav ? activeNav.dataset.page : 'dashboard';
+  const keyMap = {
+    dashboard: 'breadcrumb_dashboard', quotation: 'nav_quotation', product: 'nav_product',
+    oilprice: 'nav_oilprice', freight: 'nav_freight', port: 'nav_port',
+    customer: 'nav_customer', security: 'nav_security', portal: 'nav_portal'
+  };
+  document.getElementById('currentPageName').textContent = t(keyMap[pageName] || 'breadcrumb_dashboard');
+}
+
+// Lang switcher click handler
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('#langSwitch .lang-opt').forEach(opt => {
+    opt.addEventListener('click', () => applyLanguage(opt.dataset.lang));
+  });
+  applyLanguage(currentLang);
+});
+
+// ===== Navigation =====
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    const page = item.dataset.page;
+    switchPage(page);
+  });
+});
+
+function switchPage(pageName) {
+  document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+  document.querySelector(`.nav-item[data-page="${pageName}"]`)?.classList.add('active');
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(`page-${pageName}`)?.classList.add('active');
+  updateBreadcrumb();
+
+  if (pageName === 'oilprice') setTimeout(drawMdexChart, 200);
+  if (pageName === 'dashboard') setTimeout(drawOilPriceChart, 200);
+}
+
+// ===== Product Tabs =====
+function switchProductTab(tab, tabName) {
+  tab.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  document.querySelectorAll('.product-tab').forEach(t => t.style.display = 'none');
+  document.getElementById(`tab-${tabName}`).style.display = 'block';
+}
+
+// ===== Quotation Calculator =====
+function updateQuoteCalc() {
+  const customer = document.getElementById('qCustomer');
+  const port = document.getElementById('qPort');
+  const oil = document.getElementById('qOilType');
+  const sku = document.getElementById('qSku');
+  const incoterm = document.getElementById('qIncoterm');
+  const marginInput = document.getElementById('qMargin');
+  const calcArea = document.getElementById('quoteCalcArea');
+
+  // Update port list based on customer (preserve previously selected port if still valid)
+  if (customer.value && customer.selectedIndex > 0) {
+    const prevPort = port.value;
+    const ports = customer.options[customer.selectedIndex].dataset.ports.split(',');
+    port.innerHTML = '<option value="">' + (currentLang === 'zh' ? '请选择港口...' : '-- Select Port --') + '</option>' +
+      ports.map(p => {
+        return `<option value="${p}">${portName(p)} - $${freightRates[p]||'N/A'}</option>`;
+      }).join('');
+    if (prevPort && ports.includes(prevPort)) {
+      port.value = prevPort;
+    }
+    document.getElementById('defaultMargin').textContent = (customer.options[customer.selectedIndex].dataset.margin || '5') + '%';
+    marginInput.value = customer.options[customer.selectedIndex].dataset.margin || '5';
+  }
+
+  if (!customer.value || !port.value || !oil.value || !sku.value) {
+    calcArea.innerHTML = `<p style="color:var(--text-muted);text-align:center;padding:40px 0;">${t('calc_placeholder')}</p>`;
+    return;
+  }
+
+  const oilPrice = parseFloat(oil.options[oil.selectedIndex].dataset.price) || 3850;
+  const oilName = oil.options[oil.selectedIndex].text;
+  const packing = parseFloat(sku.options[sku.selectedIndex].dataset.packing) || 320;
+  const filling = parseFloat(sku.options[sku.selectedIndex].dataset.filling) || 45;
+  const label = parseFloat(sku.options[sku.selectedIndex].dataset.label) || 12;
+  const carton = parseFloat(sku.options[sku.selectedIndex].dataset.carton) || 85;
+  const netWeight = parseFloat(sku.options[sku.selectedIndex].dataset.netweight) || 0.92;
+  const unitPerFcl = parseFloat(sku.options[sku.selectedIndex].dataset.unitperfcl) || 1350;
+  const margin = parseFloat(marginInput.value) || 5;
+  const isCIF = incoterm.value === 'CIF' || incoterm.value === 'CFR';
+
+  // Freight per MT (simplified)
+  const freightRates = {NLRTM:2380, DEHAM:2180, BESNG:420, PLGDN:2050, TGLFW:3050, GHACC:2950, NGAPP:2800};
+  const freightPerFcl = freightRates[port.value] || 2380;
+  const totalNetPerFcl = netWeight * unitPerFcl / 1000; // in MT
+  const freightPerMT = freightPerFcl / totalNetPerFcl;
+
+  // Packing cost per unit
+  const packingCostPerUnit = packing + filling + label + carton;
+  const packingCostPerMT = packingCostPerUnit / (netWeight / 1000);
+
+  // Convert oil price from RM to USD (simplified: 1 USD = 4.4 MYR)
+  const usdRate = 4.4;
+  const oilPriceUSD = oilPrice / usdRate;
+  const packingCostUSD = packingCostPerMT / usdRate;
+
+  // FOB Cost = oil + packing
+  const fobCostUSD = oilPriceUSD + packingCostUSD;
+
+  // CIF = FOB + freight + margin
+  const baseCost = isCIF ? fobCostUSD + freightPerMT : fobCostUSD;
+  const finalPrice = baseCost * (1 + margin / 100);
+
+  calcArea.innerHTML = `
+    <h4 style="margin-bottom:12px;">📋 ${t('calc_title').replace('🧮 ','')} (${t('calc_per_mt')})</h4>
+    <div class="quote-row"><span>${t('calc_oil_cost')} (${oilName.split(' -')[0]})</span><span>RM ${oilPrice.toLocaleString()} = <strong>\$${oilPriceUSD.toFixed(2)}</strong></span></div>
+    <div class="quote-row"><span>${t('calc_packing_cost')}</span><span>RM ${packingCostPerMT.toLocaleString()} = <strong>\$${packingCostUSD.toFixed(2)}</strong></span></div>
+    ${isCIF ? `<div class="quote-row"><span>${t('calc_freight')} (${port.value})</span><span><strong>\$${freightPerMT.toFixed(2)}</strong></span></div>` : `<div class="quote-row"><span>${t('calc_freight')}</span><span style="color:var(--text-muted)">${t('calc_fob_excl')}</span></div>`}
+    <div class="quote-row"><span>${t('calc_fob_subtotal')}</span><span><strong>\$${(fobCostUSD + (isCIF ? freightPerMT : 0)).toFixed(2)}</strong></span></div>
+    <div class="quote-row"><span>${t('calc_margin')} (${margin}%)</span><span>+\$${(baseCost * margin / 100).toFixed(2)}</span></div>
+    <div class="quote-row total"><span>${t('calc_final')}${incoterm.value}${t('calc_per_mt')}</span><span>\$${finalPrice.toFixed(2)} ${t('calc_per_mt')}</span></div>
+    <hr style="margin:12px 0;border-color:#dee2e6;">
+    <div style="font-size:12px;color:var(--text-muted);">
+      <div>${t('calc_net_per_ctn')} ${netWeight} kg | ${t('calc_per_fcl_label')} ${unitPerFcl} ctns | ${t('calc_per_fcl_label')}${totalNetPerFcl.toFixed(2)} MT</div>
+      <div>${t('quote_label_per_box')} \$${(finalPrice * netWeight / 1000).toFixed(2)} | ${t('calc_fcl_total')} \$${(finalPrice * totalNetPerFcl).toFixed(2)}</div>
+      <div style="margin-top:4px;">${t('calc_fx_rate')} ${usdRate} | ${t('calc_oil_source')}</div>
+    </div>
+  `;
+
+  // Price deviation check
+  const prevPrice = 1180; // mock previous quote price
+  const deviation = ((finalPrice - prevPrice) / prevPrice * 100);
+  const validationDiv = document.getElementById('priceValidation');
+  if (Math.abs(deviation) > 15) {
+    validationDiv.innerHTML = `<div class="alert alert-danger">⚠️ <strong>${t('validation_fail')}</strong> \$${finalPrice.toFixed(2)} vs \$${prevPrice.toFixed(2)} <strong>${deviation.toFixed(1)}%</strong>${t('validation_exceed')}</div>`;
+  } else if (Math.abs(deviation) > 10) {
+    validationDiv.innerHTML = `<div class="alert alert-warning">⚡ ${t('validation_warn')} ${deviation.toFixed(1)}%${t('validation_within')}</div>`;
+  } else {
+    validationDiv.innerHTML = `<div class="alert alert-info">${t('validation_pass')} (${deviation.toFixed(1)}%)。</div>`;
+  }
+}
+
+// ===== Modal =====
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function showFreightHistory(port) {
+  document.getElementById('freightHistoryModal').classList.add('show');
+  setTimeout(drawFreightHistoryChart, 200);
+}
+function previewQuotationPDF() {
+  // Dynamically update preview content with current calculation
+  const customer = document.getElementById('qCustomer');
+  const port = document.getElementById('qPort');
+  const oil = document.getElementById('qOilType');
+  const sku = document.getElementById('qSku');
+  const incoterm = document.getElementById('qIncoterm');
+  const brief = document.getElementById('qBrief');
+  const calcArea = document.getElementById('quoteCalcArea');
+  
+  if (!customer.value || !port.value || !oil.value || !sku.value) {
+    showToast(t('opt_select_customer'), '');
+    return;
+  }
+  
+  // Extract values from current calculation
+  const calcText = calcArea.innerText;
+  const finalMatch = calcText.match(/\$?([\d,]+\.\d{2})\s*\/MT/);
+  const perBoxMatch = calcText.match(/\$?([\d,]+\.\d{2})\s*\|/);
+  const perFclMatch = calcText.match(/\$\s*\$?([\d,]+\.\d{2})$/m);
+  
+  const finalPrice = finalMatch ? finalMatch[1] : '1,229.09';
+  const perBox = perBoxMatch ? perBoxMatch[1] : '13.57';
+  const perFcl = perFclMatch ? perFclMatch[1] : '18,318.30';
+  
+  const portNamesEn = {NLRTM:'Rotterdam', DEHAM:'Hamburg', BESNG:'Singapore', PLGDN:'Gdansk', TGLFW:'Lomé', GHACC:'Accra', NGAPP:'Apapa'};
+  const portNamesZh = {NLRTM:'鹿特丹', DEHAM:'汉堡', BESNG:'新加坡', PLGDN:'格但斯克', TGLFW:'洛美', GHACC:'阿克拉', NGAPP:'阿帕帕'};
+  const portName = currentLang === 'zh' ? (portNamesZh[port.value] || port.value) : (portNamesEn[port.value] || port.value);
+  const custName = customer.options[customer.selectedIndex].text.split(' (')[0];
+  const oilName = oil.options[oil.selectedIndex].text.split(' -')[0];
+  const skuName = sku.options[sku.selectedIndex].text.split(' (')[0];
+  const incotermText = incoterm.value;
+  
+  const today = new Date().toISOString().split('T')[0];
+  const expiry = new Date(Date.now() + 14*86400000).toISOString().split('T')[0];
+  const quoteNo = 'Q-2026-' + String(Math.floor(Math.random()*100)).padStart(4,'0');
+  
+  const footerText = incotermText === 'FOB' ? t('quote_footer_fob') : t('quote_footer_cif');
+  
+  document.getElementById('quotePreviewContent').innerHTML = `
+    <div style="border:2px solid var(--odoo-purple);border-radius:8px;padding:20px;">
+      <div style="text-align:center;margin-bottom:20px;">
+        <h2 style="color:var(--odoo-purple);">Able Perfect Sdn Bhd</h2>
+        <p style="color:var(--text-light)">Oil Price Quotation | ${currentLang === 'zh' ? '食用油报价单' : 'Edible Oil Quotation'}</p>
+        <p style="font-size:12px;color:var(--text-muted);">${t('th_quote_no')}: ${quoteNo} | ${t('th_date')}: ${today}</p>
+      </div>
+      <table style="width:100%;font-size:14px;margin-bottom:16px;">
+        <tr><td style="padding:4px 0;"><strong>${t('quote_label_to')}</strong> ${custName}</td><td><strong>${t('quote_label_incoterm')}</strong> ${incotermText} ${portName}</td></tr>
+        <tr><td style="padding:4px 0;"><strong>${t('quote_label_oil')}</strong> ${oilName}</td><td><strong>${t('quote_label_packing')}</strong> ${skuName}</td></tr>
+        <tr><td style="padding:4px 0;"><strong>${t('quote_label_validity')}</strong> ${expiry}</td><td><strong>${t('quote_label_currency')}</strong> USD</td></tr>
+      </table>
+      <div style="background:#f8f9fa;padding:16px;border-radius:8px;text-align:center;margin-bottom:16px;">
+        <p style="font-size:12px;color:var(--text-muted);">${t('quote_label_unit_price')} (${incotermText})</p>
+        <p style="font-size:36px;font-weight:700;color:var(--odoo-purple);">$${finalPrice} <span style="font-size:16px;">/MT</span></p>
+        <p style="font-size:12px;color:var(--text-muted);">${t('quote_label_per_box')} $${perBox} | ${t('quote_label_per_fcl')} $${formatNum(perFcl)}</p>
+      </div>
+      <div style="background:#fff3cd;padding:12px;border-radius:6px;font-size:12px;margin-bottom:12px;">
+        <strong>${t('quote_label_market_brief')}</strong>${brief.value || 'N/A'}
+      </div>
+      <p style="font-size:11px;color:var(--text-muted);text-align:center;">${footerText}</p>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-outline btn-sm" onclick="window.print()">${t('btn_print')}</button>
+      <button class="btn btn-primary btn-sm" onclick="showToast(t('toast_sent'),'success');closeModal('quotePreviewModal')">${t('btn_confirm_send')}</button>
+    </div>
+  `;
+  
+  document.getElementById('quotePreviewModal').classList.add('show');
+}
+
+function formatNum(str) {
+  const n = parseFloat(str.replace(/,/g, ''));
+  return isNaN(n) ? str : n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function sendQuotation() {
+  const customer = document.getElementById('qCustomer');
+  if (!customer.value) { showToast(t('opt_select_customer'), ''); return; }
+  showToast(t('toast_sent'), 'success');
+}
+
+// ===== Toast =====
+function showToast(msg, type) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s'; setTimeout(() => toast.remove(), 300); }, 3000);
+}
+
+// ===== Charts (Simple Canvas) =====
+function drawOilPriceChart() {
+  const canvas = document.getElementById('chartOilPrice');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.parentElement.clientWidth - 10;
+  const H = 250;
+  canvas.width = W; canvas.height = H;
+  const data = [3400,3450,3500,3420,3480,3550,3600,3580,3650,3700,3680,3750,3720,3780,3800,3760,3820,3850,3830,3870,3900,3880,3920,3950,3980,3960,4000,4020,4050,3850];
+  const max = Math.max(...data); const min = Math.min(...data);
+  const pad = {l:50, r:20, t:20, b:40};
+  const w = W - pad.l - pad.r; const h = H - pad.t - pad.b;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle = '#dee2e6'; ctx.lineWidth = 1;
+  for (let i=0;i<=4;i++) { const y=pad.t+h*i/4; ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke(); ctx.fillStyle='#999';ctx.font='11px sans-serif';ctx.fillText(Math.round(max-(max-min)*i/4),0,y+4); }
+  ctx.beginPath(); ctx.strokeStyle = '#714B67'; ctx.lineWidth = 2.5;
+  data.forEach((v,i) => { const x=pad.l+w*i/(data.length-1); const y=pad.t+h-(v-min)/(max-min)*h; i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }); ctx.stroke();
+  ctx.fillStyle = 'rgba(113,75,103,0.1)'; ctx.beginPath();
+  data.forEach((v,i) => { const x=pad.l+w*i/(data.length-1); const y=pad.t+h-(v-min)/(max-min)*h; i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+  ctx.lineTo(pad.l+w,pad.t+h); ctx.lineTo(pad.l,pad.t+h); ctx.closePath(); ctx.fill();
+  // X labels
+  t('chart_months').forEach((l,i) => {
+    ctx.fillStyle='#999'; ctx.font='10px sans-serif'; ctx.fillText(l,pad.l+w*i/10-12, H-8);
+  });
+}
+function drawMdexChart() {
+  const canvas = document.getElementById('chartMdex');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.parentElement.clientWidth - 10;
+  const H = 250;
+  canvas.width = W; canvas.height = H;
+  const data = [3400,3450,3500,3420,3480,3550,3600,3580,3650,3700,3680,3750,3720,3780,3800,3760,3820,3850,3830,3870,3900,3880,3920,3950,3980,3960,4000,4020,4050,3850];
+  const max = Math.max(...data); const min = Math.min(...data);
+  const pad = {l:50, r:20, t:20, b:40};
+  const w = W - pad.l - pad.r; const h = H - pad.t - pad.b;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle = '#dee2e6'; ctx.lineWidth = 1;
+  for (let i=0;i<=4;i++) { const y=pad.t+h*i/4; ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke(); ctx.fillStyle='#999';ctx.font='11px sans-serif';ctx.fillText(Math.round(max-(max-min)*i/4),0,y+4); }
+  ctx.beginPath(); ctx.strokeStyle = '#00A09D'; ctx.lineWidth = 2.5;
+  data.forEach((v,i) => { const x=pad.l+w*i/(data.length-1); const y=pad.t+h-(v-min)/(max-min)*h; i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }); ctx.stroke();
+  ctx.fillStyle = 'rgba(0,160,157,0.1)'; ctx.beginPath();
+  data.forEach((v,i) => { const x=pad.l+w*i/(data.length-1); const y=pad.t+h-(v-min)/(max-min)*h; i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+  ctx.lineTo(pad.l+w,pad.t+h); ctx.lineTo(pad.l,pad.t+h); ctx.closePath(); ctx.fill();
+  t('chart_months').forEach((l,i) => {
+    ctx.fillStyle='#999'; ctx.font='10px sans-serif'; ctx.fillText(l,pad.l+w*i/10-12, H-8);
+  });
+}
+function drawFreightHistoryChart() {
+  const canvas = document.getElementById('chartFreightHistory');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.parentElement.clientWidth - 10;
+  const H = 220;
+  canvas.width = W; canvas.height = H;
+  const m = [2100,2150,2050,2180,2300,2380,2450]; const s = [2050,2080,1980,2120,2250,2320,2380]; const c = [2180,2200,2100,2250,2380,2450,2520];
+  const all = [...m,...s,...c]; const max=Math.max(...all); const min=Math.min(...all);
+  const pad={l:50,r:20,t:20,b:40}; const w=W-pad.l-pad.r; const h=H-pad.t-pad.b;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='#dee2e6';ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){const y=pad.t+h*i/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();ctx.fillStyle='#999';ctx.font='11px sans-serif';ctx.fillText('$'+Math.round(max-(max-min)*i/4),0,y+4);}
+  const colors=['#714B67','#FF9F43','#00A09D']; const labels=['Maersk','MSC','CMA CGM'];
+  [m,s,c].forEach((d,i)=>{
+    ctx.beginPath();ctx.strokeStyle=colors[i];ctx.lineWidth=2;
+    d.forEach((v,j)=>{const x=pad.l+w*j/6;const y=pad.t+h-(v-min)/(max-min)*h;j===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});ctx.stroke();
+  });
+  t('chart_freight_months').forEach((l,i)=>{ctx.fillStyle='#999';ctx.font='10px sans-serif';ctx.fillText(l,pad.l+w*i/6-10,H-8);});
+  // legend
+  labels.forEach((l,i)=>{ctx.fillStyle=colors[i];ctx.fillRect(W-170,15+i*18,10,10);ctx.fillStyle='#333';ctx.font='11px sans-serif';ctx.fillText(l,W-155,25+i*18);});
+}
+
+// Initialize charts on load
+window.addEventListener('load', () => { setTimeout(drawOilPriceChart, 300); });
+window.addEventListener('resize', () => {
+  if (document.getElementById('page-dashboard').classList.contains('active')) drawOilPriceChart();
+  if (document.getElementById('page-oilprice').classList.contains('active')) drawMdexChart();
+});
+</script>
+</body>
+</html>
